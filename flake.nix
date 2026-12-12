@@ -25,6 +25,23 @@
           config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude-code" ];
         };
         inherit (pkgs) lib;
+
+        # gh only discovers extensions under $XDG_DATA_HOME/gh/extensions, not on
+        # PATH, so wrap gh to point at a store dir holding our pinned extensions.
+        ghExtensions = pkgs.linkFarm "gh-extensions" [
+          {
+            name = "gh/extensions/gh-stack/gh-stack";
+            path = "${pkgs.gh-stack}/bin/gh-stack";
+          }
+        ];
+        ghWithExtensions = pkgs.symlinkJoin {
+          name = "gh-with-extensions";
+          paths = [ pkgs.gh ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram $out/bin/gh --set XDG_DATA_HOME ${ghExtensions}
+          '';
+        };
       in
       {
         formatter = pkgs.nixfmt-tree;
@@ -34,7 +51,7 @@
             opentofu
             google-cloud-sdk # gcloud / bq cli.
             tflint # terraform linting.
-            gh # GitHub cli (PRs, checks).
+            ghWithExtensions # GitHub cli (PRs, checks) + gh-stack for stacked PRs.
             pkgs.claude-code # use explicit pkgs so it doesn't collide with input.
 
             # Nix formatting and lint; `nix fmt` runs the formatter output.
