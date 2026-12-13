@@ -123,7 +123,7 @@ func TestHandlerErrors(t *testing.T) {
 		{name: "33 characters", path: "/lookup/978014103614400000000000000000000", status: 400, code: "invalid_code"},
 		{name: "not supported", path: "/lookup/883929247318", status: 422, code: "not_supported"},
 		{name: "EAN-13 not a book", path: "/lookup/4006381333931", status: 422, code: "not_supported"},
-		{name: "not found", path: "/lookup/9790000000001", fetchErr: googlebooks.ErrNotFound, status: 404, code: "not_found", wantFetched: true},
+		{name: "not found", path: "/lookup/9790999999997", fetchErr: googlebooks.ErrNotFound, status: 404, code: "not_found", wantFetched: true},
 		{name: "google books unavailable", path: "/lookup/9780141036144", fetchErr: googlebooks.ErrUnavailable, status: 503, code: "temporarily_unavailable", wantFetched: true},
 		{name: "catalog error", path: "/lookup/9780141036144", catalogErr: errors.New("disk I/O error"), status: 503, code: "temporarily_unavailable"},
 		{name: "key rejected", path: "/lookup/9780141036144", fetchErr: googlebooks.ErrRejected, status: 500, code: "internal_error", wantFetched: true},
