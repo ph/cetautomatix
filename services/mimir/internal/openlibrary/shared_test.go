@@ -107,10 +107,37 @@ func TestFlight(t *testing.T) {
 				t.Errorf("got %+v", b)
 			}
 		}
-		// A later call runs fn again.
-		if _, err := f.do(t.Context(), "k", fn); err != nil || calls.Load() != 2 {
-			t.Errorf("later call: err %v, calls %d", err, calls.Load())
-		}
+	})
+	t.Run("a success is shared for a while after it ends", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			var f flight
+			calls := 0
+			fn := func() (catalog.Book, error) { calls++; return catalog.Book{Title: "Idéfix"}, nil }
+			for _, wait := range []time.Duration{0, keepFor - time.Second} {
+				time.Sleep(wait)
+				if b, err := f.do(t.Context(), "k", fn); err != nil || b.Title != "Idéfix" || calls != 1 {
+					t.Fatalf("after %v: %+v, %v, %d calls; want the shared book, 1 call", wait, b, err, calls)
+				}
+			}
+			time.Sleep(time.Second) // keepFor has passed since the fetch ended
+			synctest.Wait()
+			if _, err := f.do(t.Context(), "k", fn); err != nil || calls != 2 {
+				t.Errorf("after keepFor: err %v, %d calls; want a new fetch", err, calls)
+			}
+		})
+	})
+	t.Run("a failure is not kept", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			var f flight
+			calls := 0
+			fn := func() (catalog.Book, error) { calls++; return catalog.Book{}, ErrNotFound }
+			for i := range 2 {
+				if _, err := f.do(t.Context(), "k", fn); !errors.Is(err, ErrNotFound) || calls != i+1 {
+					t.Errorf("call %d: err %v, %d fetches", i+1, err, calls)
+				}
+				synctest.Wait()
+			}
+		})
 	})
 	t.Run("a caller giving up doesn't stop the others", func(t *testing.T) {
 		var f flight

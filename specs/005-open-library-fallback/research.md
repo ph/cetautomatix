@@ -88,6 +88,11 @@ Checked against the real Open Library on 2026-12-13. Only ISBNs were sent.
   - Each caller then stores or increments the book itself, through the catalog's existing
     `InsertOrIncrement`. That gives one record with the full count, and each answer says
     `open_library` (FR-006).
+- **Amended (2026-12-13)**: a successful fetch's book stays shared for one minute after the
+  fetch ends; a failure is forgotten at once. Without this, a lookup that missed the catalog
+  just before the first caller stored the book reached the flight just after it ended and
+  fetched again. `TestConcurrentFallbackRealCatalog` caught it: on trunk it failed 4 full
+  `go test -race ./...` runs in 5 (found during spec 007).
 - **Alternative**: share the whole lookup in the `lookup` service. Rejected: Google Books lookups
   aren't shared today, and FR-009 only asks this of Open Library.
 

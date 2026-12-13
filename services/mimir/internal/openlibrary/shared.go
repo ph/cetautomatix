@@ -49,6 +49,11 @@ func (g *gate) wait(ctx context.Context) error {
 	return nil
 }
 
+// keepFor is how long a successful fetch's book stays shared after the fetch ends. A lookup
+// that missed the catalog just before the first caller stored the book reaches the flight a
+// moment later; without this it would fetch the same book again.
+const keepFor = time.Minute
+
 // flight shares one fetch among simultaneous lookups of the same ISBN (research R5).
 type flight struct {
 	mu    sync.Mutex
@@ -61,8 +66,10 @@ type call struct {
 	err  error
 }
 
-// do runs fn once for all callers with the same key that arrive while it runs. A caller whose
-// ctx ends first stops waiting with ErrUnavailable; fn keeps running for the others.
+// do runs fn once for all callers with the same key that arrive while it runs, or within
+// keepFor after it succeeded. A failure is forgotten at once, so the next caller tries again.
+// A caller whose ctx ends first stops waiting with ErrUnavailable; fn keeps running for the
+// others.
 func (f *flight) do(ctx context.Context, key string, fn func() (catalog.Book, error)) (catalog.Book, error) {
 	f.mu.Lock()
 	if f.calls == nil {
@@ -74,10 +81,12 @@ func (f *flight) do(ctx context.Context, key string, fn func() (catalog.Book, er
 		f.calls[key] = c
 		go func() {
 			c.book, c.err = fn()
-			f.mu.Lock()
-			delete(f.calls, key)
-			f.mu.Unlock()
 			close(c.done)
+			if c.err != nil {
+				f.forget(key, c)
+				return
+			}
+			time.AfterFunc(keepFor, func() { f.forget(key, c) })
 		}()
 	}
 	f.mu.Unlock()
@@ -88,4 +97,13 @@ func (f *flight) do(ctx context.Context, key string, fn func() (catalog.Book, er
 	case <-ctx.Done():
 		return catalog.Book{}, ErrUnavailable
 	}
+}
+
+// forget drops c, unless a newer call has replaced it.
+func (f *flight) forget(key string, c *call) {
+	f.mu.Lock()
+	if f.calls[key] == c {
+		delete(f.calls, key)
+	}
+	f.mu.Unlock()
 }
