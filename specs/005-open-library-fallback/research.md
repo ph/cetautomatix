@@ -57,12 +57,18 @@ Checked against the real Open Library on 2026-12-13. Only ISBNs were sent.
 ## R4. Usage limits
 
 - **Facts**: Open Library's developer documentation limits unidentified clients to 1 request per
-  second. Clients that give a contact email get 3. The spec (FR-013) forbids personal contact
-  details, so mimir is unidentified.
-- **Decision**:
-  - Requests carry `User-Agent: mimir (cetautomatix)`. This is the project name only, sent as a
-    courtesy.
-  - A process-wide gate keeps at least 1 s between the starts of Open Library requests. A request
+  second. Clients whose User-Agent gives a contact email or phone number, in the form
+  `AppName (contact@example.org)`, get 3.
+- **Decision** (FR-013 as amended by the owner, 2026-12-13):
+  - `MIMIR_OPENLIBRARY_CONTACT`, optional and read at startup, is kept in `.envrc.local` and
+    never committed.
+    - Unset or empty: `User-Agent: mimir (cetautomatix)`, with a gate of 1 s.
+    - Set: `User-Agent: mimir (cetautomatix; <contact>)`, with a gate of 334 ms (3 per second).
+  - The contact is trimmed and must be 1–254 characters with no control characters and none of
+    `( ) ;`, so it can't break the header. A bad value stops mimir at startup with an error that
+    names the variable, not the value.
+  - The contact is never logged. The startup log says only `open_library_contact=set|unset`.
+  - A process-wide gate keeps that interval between the starts of Open Library requests. A request
     waits for its turn within its context's deadline; if the deadline would pass first, the
     lookup is "temporarily unavailable" (FR-008).
   - HTTP 429 and 5xx count as unavailable.

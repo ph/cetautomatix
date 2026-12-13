@@ -11,7 +11,8 @@ When Google Books answers "no entry", mimir asks Open Library before answering "
 - **New package** `services/mimir/internal/openlibrary` calls Open Library's Books API
   (`/api/books?bibkeys=ISBN:…&jscmd=details`). A second call with `jscmd=data` happens only when
   the edition lists no authors. That's at most 2 requests per lookup.
-- **Limits**: requests start at least 1 s apart, the unidentified client's limit. Simultaneous
+- **Limits**: requests start at least 1 s apart, the unidentified client's limit, or 334 ms when
+  the owner sets `MIMIR_OPENLIBRARY_CONTACT` (FR-013 as amended). Simultaneous
   lookups of the same ISBN share one fetch. The edition is checked against the scanned ISBN.
 - **`lookup.Service`** uses it as a fallback after Google Books' not found only, under a 7.5 s
   deadline for the whole lookup.
@@ -47,7 +48,8 @@ The singleflight and the 1-per-second gate are written by hand (research R4, R5)
 **Constraints**:
 - Open Library only after Google Books' not found;
 - only edition requests by ISBN, or by OLID for one redirect;
-- no credentials, and the project name as the only identification;
+- no credentials; identification is the project name, plus a contact only when the owner sets one
+  (never logged);
 - at most 1 request per second;
 - nothing stored on any Open Library failure.
 
@@ -62,9 +64,9 @@ and the handler, the OpenAPI edits, plus tests.
 |---|---|---|
 | I. Monorepo, layout | The new code goes in `services/mimir/internal/openlibrary`. The CLI change uses only the public client (`client.Catalog`). | Pass |
 | II. OpenTofu | No infrastructure. | N/A |
-| III. Spec-first | Spec 005 was reviewed independently and approved by the owner on 2026-12-13. | Pass |
+| III. Spec-first | Spec 005 was reviewed independently and approved by the owner on 2026-12-13. FR-013 was amended at the owner's request the same day (optional contact). | Pass |
 | IV. Simplicity, stdlib first | No new module. The singleflight and rate gate are small and hand-written; `x/sync` and `x/time` are not added. | Pass |
-| V. Observability | The lookup log line gains `open_library=<outcome>`. Logs carry no secrets; Open Library needs none. | Pass |
+| V. Observability | The lookup log line gains `open_library=<outcome>`. The contact address is personal: it is never logged (startup logs only set or unset), and it lives in `.envrc.local`. | Pass |
 | Contract (spec 004) | `openapi.yaml` stays the source of truth. The client is regenerated and the conformance test extended (FR-011). | Pass |
 | Quality gates | Existing gates, including `openapi-client`. | Pass |
 | Stacked PRs, worktree | Worktree `005-open-library`, rebased on `trunk`. The stack is rooted on `trunk` (see the memory "stack on the open stack"). | Pass |
@@ -92,7 +94,7 @@ specs/005-open-library-fallback/
 services/mimir/
 ├── openapi.yaml                       # source enum + descriptions (contracts/openapi-changes.md)
 ├── client/client.gen.go               # regenerated: client.OpenLibrary
-├── main.go                            # Fallback: &openlibrary.Client{}
+├── main.go                            # Fallback: &openlibrary.Client{Contact: …}; validates MIMIR_OPENLIBRARY_CONTACT
 └── internal/
     ├── openlibrary/                   # new
     │   ├── openlibrary.go             # Client.Lookup: requests, checks, mapping, errors
@@ -106,7 +108,7 @@ services/mimir/
         ├── lookup_test.go, handler_test.go, openapi_test.go
 cmd/mimir-cli/internal/scan/scan.go    # "new" when Source != client.Catalog
 cmd/mimir-cli/internal/scan/scan_test.go
-CLAUDE.md                              # mimir bullet: Google Books, then Open Library
+CLAUDE.md                              # mimir bullet: Google Books, then Open Library; MIMIR_OPENLIBRARY_CONTACT in .envrc.local
 ```
 
 **Structure Decision**: Open Library gets its own package, like `googlebooks`, so each source's

@@ -21,8 +21,9 @@ stored like any other.
 | `HTTP` | client with no cookie jar | |
 | `Timeout` | 3.5 s | first request, including the wait at the gate |
 | `Budget` | 4.5 s | whole Open Library step; the authors request gets what's left |
-| `UserAgent` | `mimir (cetautomatix)` | project name only (FR-013) |
-| gate | 1 s between request starts | shared by every call on the client |
+| `Contact` | "" | from `MIMIR_OPENLIBRARY_CONTACT`; validated at startup, never logged |
+| User-Agent | `mimir (cetautomatix)`, or `mimir (cetautomatix; <Contact>)` | FR-013 as amended |
+| gate | 1 s between request starts, or 334 ms with a contact | shared by every call on the client |
 | in-flight | ISBN-13 → call | shared fetch (FR-009) |
 
 ## Outcome of `openlibrary.Client.Lookup(ctx, code)`

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Approved (owner, 2026-12-13)
+**Status**: Approved (owner, 2026-12-13; FR-013 amended at the owner's request, 2026-12-13)
 
 **Input**: User description: "When Google Books has no entry for a scanned ISBN, mimir should look
 the book up in Open Library before answering not found, so books missing from Google Books (for
@@ -157,8 +157,10 @@ doesn't know. The answer is "temporarily unavailable", and nothing is stored or 
 - **FR-012**: mimir's log line for each lookup (spec 001 FR-013) MUST say whether Open Library was
   tried and, if so, its outcome: found, no entry, or unavailable.
 - **FR-013**: mimir MUST send Open Library only requests for the scanned ISBN's edition and that
-  edition's work and authors. It MUST NOT send credentials, and MUST identify itself by the
-  project name only, with no personal contact details.
+  edition's work and authors. It MUST NOT send credentials. It MUST identify itself by the
+  project name and, only when the owner has configured one, a contact address. A contact address
+  is a setting outside the repository, is never written to logs, and raises how often mimir may
+  ask Open Library (see Assumptions). Without one, mimir sends no personal details.
 
 ### Changes to earlier specs
 
@@ -227,7 +229,10 @@ This feature amends spec 001 and spec 004 as follows; the other requirements sta
   for good, while a retry usually reaches Google Books. One accepted cost: when Google Books
   refuses because the daily quota is used up, retries fail until the quota resets. Falling back in
   that case could be a later feature.
-- Open Library is free and needs no account or key. It limits how often an unidentified client may
-  ask; one person scanning books stays within that, and FR-009 covers bursts of the same book.
+- Open Library is free and needs no account or key. It limits how often a client may ask: about
+  once a second without a contact address, about three times a second with one. One person
+  scanning books stays within either, and FR-009 covers bursts of the same book. The owner chose
+  to allow an optional contact address (2026-12-13), accepting that Open Library then sees it
+  alongside the ISBNs looked up.
 - The 10-second limit of mimir-cli (spec 003) is the tightest wait among mimir's callers, which is
   why FR-010 and SC-003 cap a lookup at 8 seconds.

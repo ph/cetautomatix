@@ -28,3 +28,10 @@ Start mimir with an empty catalog on a spare port:
 |---|---|---|
 | g | block openlibrary.org (for example an unreachable proxy for mimir only), then look up a new Google Books-missing ISBN | 503 `temporarily_unavailable` within 8 s, nothing stored, log `open_library=unavailable` (SC-003, SC-006) |
 | h | same, a stored book and a Google Books book | both succeed (SC-005) |
+
+## 4. Contact address
+
+| Row | Action | Expect |
+|---|---|---|
+| i | start with `MIMIR_OPENLIBRARY_CONTACT` set in `.envrc.local` | startup log says `open_library_contact=set`; the address appears in no log line |
+| j | start with `MIMIR_OPENLIBRARY_CONTACT='a) b'` | mimir refuses to start; the error names the variable, not the value |
