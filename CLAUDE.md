@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## State of the repo
+
+The repo is in an early stage. So far it only holds the Nix dev environment (`flake.nix`, `flake.lock`, `.envrc`). It has no application or infrastructure code, build, or tests yet. The tools in the dev shell suggest Google Cloud infrastructure managed with OpenTofu (Terraform), using BigQuery through `bq`. Update this file as code arrives.
+
+## Dev environment
+
+- Running `direnv allow` loads the dev shell automatically (`.envrc` contains `use flake`). Without direnv, run `nix develop`.
+- The shell provides: `tofu` (OpenTofu, not `terraform`), `tflint`, `gcloud`/`bq`, `gh` with the `gh-stack` extension, `specify` (spec-kit), `claude-code`, and the Nix tools `nixfmt`, `statix` and `deadnix`.
+- Nix formatting and lint:
+  - `nix fmt` runs `nixfmt-tree` over the whole repo.
+  - `statix check .` and `deadnix .` lint the Nix files.
+- Do not put project or billing IDs in `.envrc`, which is committed. They were removed from it on purpose.
+
+## Flake notes
+
+- `nixpkgs` follows stable `nixos-26.05`. `nixpkgs-unstable` is used only for tools that need newer versions (currently `gh`, `gh-stack` and `spec-kit`). Keep everything else on stable.
+- `gh` looks for extensions only under `$XDG_DATA_HOME/gh/extensions`, never on `PATH`. The flake therefore wraps `gh` so that `XDG_DATA_HOME` points to a store `linkFarm` holding the pinned extensions. To add a gh extension, add it to `ghExtensions`. Installing it with `gh extension install` won't work because that directory is read-only.
+- `claude-code` comes from the `sadjow/claude-code-nix` overlay. It is unfree and allowed explicitly through `allowUnfreePredicate`. In the package list it is written as `pkgs.claude-code` so it doesn't collide with the flake input of the same name.
+
+## Workflow
+
+- `.specify/memory/constitution.md` holds the project rules: monorepo layout, OpenTofu, spec-first, commit style, quality gates. Read it before planning work.
+- Features go through spec-kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. A spec needs the owner's approval before any code is written.
+- Use stacked PRs through `gh stack`. The project skill in `.claude/skills/gh-stack/` covers how to use it.
+- The main branch is `main`. Local work currently happens on `trunk`.
