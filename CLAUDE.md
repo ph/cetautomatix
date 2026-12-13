@@ -18,12 +18,20 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
   - `nix fmt` runs `nixfmt-tree` over the whole repo.
   - `statix check .` and `deadnix .` lint the Nix files.
 - Do not put project or billing IDs, or keys such as `GOOGLE_BOOKS_API_KEY`, in `.envrc`, which is committed. Put them in `.envrc.local`, which `.envrc` loads when it exists and git ignores.
+- To run every quality gate, use `nix develop .#ci -c scripts/check`, or name gates: `scripts/check go-test golangci-lint`. Gates: `go-build`, `go-vet`, `go-test` (with `-race`), `golangci-lint`, `govulncheck`, `nix-fmt`, `statix`. Without a `go.mod` the Go gates report "not applicable". This is the exact command CI runs.
 
 ## Flake notes
 
 - `nixpkgs` follows stable `nixos-26.05`. `nixpkgs-unstable` is used only for tools that need newer versions (currently `gh`, `gh-stack` and `spec-kit`). `gopls` and `govulncheck` also come from unstable: they read Go source, so they must be built with the same Go minor version as the stable `go_1_27` toolchain, and their stable builds use Go 1.26. Keep everything else on stable.
 - `gh` looks for extensions only under `$XDG_DATA_HOME/gh/extensions`, never on `PATH`. The flake therefore wraps `gh` so that `XDG_DATA_HOME` points to a store `linkFarm` holding the pinned extensions. To add a gh extension, add it to `ghExtensions`. Installing it with `gh extension install` won't work because that directory is read-only.
 - `claude-code` comes from the `sadjow/claude-code-nix` overlay. It is unfree and allowed explicitly through `allowUnfreePredicate`. In the package list it is written as `pkgs.claude-code` so it doesn't collide with the flake input of the same name.
+- `devShells.ci` (`nix develop .#ci`) holds only the gate tools, listed once in `gateTools` and shared with the default shell, so their versions can't drift apart. CI uses it, so keep interactive tools (claude-code, gcloud, tofu, gh, spec-kit) out of it.
+
+## CI
+
+- `.github/workflows/ci.yml` runs the job `ci` on every pull request, whatever its base branch, and on every commit to `trunk`. It runs one step per gate through `scripts/check`, plus a results table on the run page. Merging into `trunk` requires `ci` to pass. A newer push cancels a pull request's older run; `trunk` runs are never cancelled.
+- `.github/workflows/vulncheck.yml` runs `govulncheck` on `trunk` every Monday, and can also be started from the Actions tab.
+- Actions are pinned to full commit SHAs, workflows get a read-only token, and CI uses no secrets. Keep it that way. The repository is private, so runs use the account's Actions minutes.
 
 ## Workflow
 
