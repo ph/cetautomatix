@@ -10,6 +10,10 @@
 - Code shared by two or more services MUST live in the root `internal/`. Code MUST NOT move
   there until a second service actually needs it.
 - Services MUST NOT import another service's `internal/` packages.
+- A command-line tool, one a person runs rather than one that is deployed, MUST live in
+  `cmd/<name>/`, and its private packages MUST be under `cmd/<name>/internal/`. Tools and
+  services MUST NOT import each other's `internal/` packages; a tool talks to a service through
+  the service's public interface.
 
 Rationale: a single module keeps dependency versions consistent. A fixed layout makes every
 service easy to find, and code is shared only when it is really needed.
@@ -61,6 +65,9 @@ Rationale: a small team can only keep a small surface running and secure.
 - Logs MUST NOT contain secrets or credentials, nor raw request or message bodies that may carry
   user data. They MAY contain identifiers such as delivery IDs, event types and status codes.
 - Every request that is rejected or fails MUST produce a log line that explains why.
+- Command-line tools write for the person at the terminal, not for Cloud Logging, so the JSON log
+  rule does not apply to them. They MUST still never print secrets or credentials, and every
+  failure MUST be reported with a reason.
 
 Rationale: production problems must be traceable from the logs, and the logs must never become
 a place where data leaks.
@@ -112,4 +119,4 @@ a place where data leaks.
 - Reviewers MUST check that a PR complies with this constitution, and MUST reject unjustified
   complexity.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
+**Version**: 1.4.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
