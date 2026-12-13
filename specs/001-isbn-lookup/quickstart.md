@@ -16,8 +16,12 @@ All pass, govulncheck reports no vulnerabilities.
 Get a Google Books key: Google Cloud console → APIs & Services → enable "Books API" →
 Credentials → Create API key (restrict it to the Books API). Keep it out of the repo.
 
+Put the key in `.envrc.local` at the repo root, which `.envrc` loads and git ignores. The
+`export` is required: direnv passes on only exported variables. In a worktree, link the file
+from the main checkout: `ln -s ../../../.envrc.local .envrc.local`.
+
 ```sh
-export GOOGLE_BOOKS_API_KEY=…   # in your shell, not in .envrc
+echo 'export GOOGLE_BOOKS_API_KEY=…' >> .envrc.local && direnv allow
 go run ./services/mimir          # listens on 127.0.0.1:8080, catalog in ./mimir.db
 ```
 
@@ -34,8 +38,8 @@ Without the key the service refuses to start, naming the missing variable.
 | e | `curl -s localhost:8080/lookup/978014103614451299` (scanner sent a price add-on) | 200, same book |
 | f | `curl -s localhost:8080/lookup/12345` | 400 `invalid_code` |
 | g | `curl -s localhost:8080/lookup/883929247318` (a 12-digit UPC, e.g. a Blu-ray) | 422 `not_supported` |
-| h | `curl -s localhost:8080/lookup/9790000000001` (valid check digit, unknown) | 404 `not_found` |
-| i | stop the network, look up a new ISBN | 503 `temporarily_unavailable`; look up the book from (a): still 200 |
+| h | `curl -s localhost:8080/lookup/9790999999997` (valid check digit, unknown) | 404 `not_found` |
+| i | stop the network (or start a second instance with `HTTPS_PROXY=http://127.0.0.1:9 MIMIR_PORT=8081`), look up a new ISBN | 503 `temporarily_unavailable`; look up the book from (a): still 200 |
 | j | `curl -s -X POST localhost:8080/lookup/9780141036144` | 405 |
 | k | from another machine on the LAN: `curl <your-ip>:8080/lookup/…` | connection refused |
 
