@@ -112,7 +112,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
 **Independent Test**: in a terminal with sixel, Kitty or WezTerm, scan two books: each shows
 "loading cover…" and then its own cover (quickstart rows a–g).
 
-- [ ] T006 [US1] Extend `cmd/mimir-cli/internal/tui/model.go` with options and cover state
+- [X] T006 [US1] Extend `cmd/mimir-cli/internal/tui/model.go` with options and cover state
   (data-model "Cover state").
   - `type CoverMode int`, with `CoversAuto`, `CoversOn`, `CoversOff`.
   - `type Options struct { Covers CoverMode; NoColor bool; Fetch func(ctx context.Context, link
@@ -122,7 +122,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
   - Add the fields `covers CoverMode`, `noColor bool`, `enabled bool`, `latest int`,
     `area coverArea` (`areaLoading`, `areaShown`, `areaNone`), `img image.Image`, `url string`,
     plus a `ctx`/`cancel` pair for fetches, created in `New` and cancelled when the model quits.
-- [ ] T007 [US1] Detection in `cmd/mimir-cli/internal/tui/model.go` (research R2).
+- [X] T007 [US1] Detection in `cmd/mimir-cli/internal/tui/model.go` (research R2).
   - `Init` adds `tea.RequestImageSupport` when `covers == CoversOn ||
     (covers == CoversAuto && !noColor)`.
   - On `tea.ImageSupportMsg`, set `enabled = msg.Protocol` is one of `tea.ImageProtocolKitty`,
@@ -130,7 +130,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
     mode allowed the request.
   - When `enabled` becomes true and `latest > 0`, start the latest cover (T008).
   - Never call `tea.WithImageProtocol` (research R3).
-- [ ] T008 [US1] Ordering and fetching in `cmd/mimir-cli/internal/tui/model.go` (research R6,
+- [X] T008 [US1] Ordering and fetching in `cmd/mimir-cli/internal/tui/model.go` (research R6,
   data-model "Transitions").
   - After each `updateMsg`, compute the new `latest` (the highest index whose entry is done and
     `Result.Found()`). If it changed and `enabled`, call `m.startCover()`:
@@ -143,7 +143,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
     - On error, `areaNone`.
   - A failed lookup never changes `latest`.
   - Quitting (every `tea.Quit` path) calls `m.cancel()` so downloads in flight stop.
-- [ ] T009 [US1] Layout in `cmd/mimir-cli/internal/tui/model.go` (research R7,
+- [X] T009 [US1] Layout in `cmd/mimir-cli/internal/tui/model.go` (research R7,
   contracts/cli-covers.md "Cover area").
   - `func (m Model) areaVisible() bool { return m.enabled && m.latest > 0 && m.width >= 80 &&
     m.height >= 18 }`.
@@ -156,7 +156,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
       `areaShown`.
   - `View()` sets `v.Images = []tea.Image{{Image: m.img, Key: m.url, X: m.width - 18, Y: 1,
     Width: 18, Height: 12}}` only when visible and `area == areaShown`; otherwise no images.
-- [ ] T010 [US1] Extend `cmd/mimir-cli/internal/tui/model_test.go`. Use a fake `Fetch` that
+- [X] T010 [US1] Extend `cmd/mimir-cli/internal/tui/model_test.go`. Use a fake `Fetch` that
   returns per-link images or errors and can block until released. Options: `CoversAuto`,
   `NoColor: false`, `NewCache(100)`. Window 100×30.
   - `Init` asks for image support: add an unexported `m.wantsImages() bool` used by `Init`, and
@@ -172,7 +172,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
   - A second scan of A after A was shown → cache hit, no fetch command, shown at once.
   - Rows are no wider than 81 runes (100-19) while the area is visible.
   - Quitting cancels the fetch context (the blocked fake sees `ctx.Done()`).
-- [ ] T011 [US1] Wire covers into the UI session in `cmd/mimir-cli/run.go` `runSession`: build
+- [X] T011 [US1] Wire covers into the UI session in `cmd/mimir-cli/run.go` `runSession`: build
   `cover.NewFetcher()` and `cover.NewCache(100)`, and pass `tui.Options{Covers: mode, NoColor:
   noColor, Fetch: f.Fetch, Cache: c}` (mode and noColor come from T013). The plain session is
   untouched.
@@ -195,14 +195,14 @@ protocol, when `NO_COLOR` is set in auto mode, with `-covers off`, or outside th
 `NO_COLOR=1`, and with redirected output: output as in spec 003, and the cover host receives no
 request (quickstart rows h–n).
 
-- [ ] T013 [US2] Add the flag to `cmd/mimir-cli/run.go` (contracts/cli-covers.md).
+- [X] T013 [US2] Add the flag to `cmd/mimir-cli/run.go` (contracts/cli-covers.md).
   - `-covers` (string, default `auto`). `auto`, `on` and `off` map to `tui.CoversAuto`, `On` and
     `Off`. Anything else prints `mimir-cli: -covers must be auto, on or off` plus usage to stderr
     and returns `exitUsage` (2).
   - `noColor := os.Getenv("NO_COLOR") != ""`.
   - Add the help line `  -covers MODE  book covers in a session: auto, on or off (default auto)`
     under Options, and put `[-covers MODE]` in the usage line.
-- [ ] T014 [US2] Extend `cmd/mimir-cli/internal/tui/model_test.go` (use `wantsImages()` from T010):
+- [X] T014 [US2] Extend `cmd/mimir-cli/internal/tui/model_test.go` (use `wantsImages()` from T010):
   - `CoversOff` → `Init` doesn't request image support, `ImageSupportMsg{Kitty}` doesn't enable
     covers, and a found book returns no fetch command and no image;
   - `CoversAuto` with `NoColor` → the same;
@@ -210,7 +210,7 @@ request (quickstart rows h–n).
   - `ImageSupportMsg{HalfBlocks}` in any mode → not enabled;
   - at 79×30 and at 100×17, an enabled model with a shown cover has no images and full-width rows;
     at 80×18 the area appears.
-- [ ] T015 [US2] Extend `cmd/mimir-cli/run_test.go`: `-covers bogus` → exit 2 with the message;
+- [X] T015 [US2] Extend `cmd/mimir-cli/run_test.go`: `-covers bogus` → exit 2 with the message;
   `-h` contains `-covers MODE` and `auto, on or off`; arguments, piped mode and the plain session
   produce the same output as before (the existing tests pass unchanged), and stdout holds no ESC
   bytes.
@@ -237,7 +237,7 @@ request (quickstart rows h–n).
   quickstart row, owner check).
 - [ ] T020 Record the results in `specs/006-cli-covers/tasks.md` and `quickstart.md` on
   `covers/3-records`.
-- [ ] T021 [P] Update `CLAUDE.md`'s mimir-cli bullet: "covers of the latest book in a session on
+- [X] T021 [P] Update `CLAUDE.md`'s mimir-cli bullet: "covers of the latest book in a session on
   terminals with Kitty, iTerm2 or sixel pictures (`-covers auto|on|off`)".
 
 ---

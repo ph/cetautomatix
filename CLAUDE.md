@@ -10,7 +10,7 @@ Services:
 - `services/mimir`: looks up books by scanned barcode or ISBN, with a local SQLite catalog and Google Books as the source. It runs locally: `GOOGLE_BOOKS_API_KEY=… go run ./services/mimir` listens on `127.0.0.1:8080`. Spec: `specs/001-isbn-lookup/`. Its API is described in `services/mimir/openapi.yaml` (OpenAPI 3.0.3, the source of truth, spec `specs/004-openapi-contract/`); the Go client in `services/mimir/client` is generated from it with `go generate ./services/mimir/client`, and `services/mimir/internal/lookup/openapi_test.go` checks that the description is valid and matches the handler.
 
 Tools:
-- `cmd/mimir-cli`: sends scanned or typed codes to mimir through `services/mimir/client` and shows each book. `go run ./cmd/mimir-cli` starts a session (scan or type codes, `q` to quit); pass codes as arguments or pipe them in for plain one-line-per-code output and a script-friendly exit status; `-port` if mimir isn't on 8080. Spec: `specs/003-scan-cli/`.
+- `cmd/mimir-cli`: sends scanned or typed codes to mimir through `services/mimir/client` and shows each book. `go run ./cmd/mimir-cli` starts a session (scan or type codes, `q` to quit); pass codes as arguments or pipe them in for plain one-line-per-code output and a script-friendly exit status; `-port` if mimir isn't on 8080. In a session it shows the latest book's cover beside the results on terminals that report Kitty, iTerm2 or sixel pictures (`-covers auto|on|off`, spec `specs/006-cli-covers/`). Spec: `specs/003-scan-cli/`.
 
 ## Dev environment
 

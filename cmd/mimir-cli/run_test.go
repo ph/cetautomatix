@@ -35,7 +35,7 @@ func TestUsage(t *testing.T) {
 		if status != exitOK {
 			t.Errorf("%s: status %d, want 0", flag, status)
 		}
-		for _, want := range []string{"quit", "Ctrl+D", "-port", "mimir-cli 9780141036144", "| mimir-cli"} {
+		for _, want := range []string{"quit", "Ctrl+D", "-port", "mimir-cli 9780141036144", "| mimir-cli", "-covers MODE", "auto, on or off"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s: usage lacks %q", flag, want)
 			}
@@ -44,13 +44,33 @@ func TestUsage(t *testing.T) {
 }
 
 func TestMisuse(t *testing.T) {
-	for _, args := range [][]string{{"-bogus"}, {"-port", "0"}, {"-port", "70000"}, {"-port", "x"}, {"-port", "-1"}} {
+	for _, args := range [][]string{{"-bogus"}, {"-port", "0"}, {"-port", "70000"}, {"-port", "x"}, {"-port", "-1"}, {"-covers", "bogus"}, {"-covers", ""}} {
 		status, out, errw := runTool(t, nil, append(args, mimirtest.Book)...)
 		if status != exitUsage {
 			t.Errorf("%v: status %d, want %d", args, status, exitUsage)
 		}
 		if out != "" || !strings.Contains(errw, "Usage:") {
 			t.Errorf("%v: want usage on stderr only, got stdout %q stderr %q", args, out, errw)
+		}
+	}
+}
+
+func TestCoversFlag(t *testing.T) {
+	_, _, errw := runTool(t, nil, "-covers", "sometimes", mimirtest.Book)
+	if !strings.Contains(errw, "-covers must be auto, on or off") {
+		t.Errorf("stderr %q", errw)
+	}
+	// Outside the terminal session the flag changes nothing (spec 006 FR-009).
+	srv := mimirtest.NewServer(t)
+	port := strconv.Itoa(srv.Port)
+	_, want, _ := runTool(t, nil, "-port", port, mimirtest.Book)
+	for _, mode := range []string{"auto", "on", "off"} {
+		status, out, _ := runTool(t, nil, "-port", port, "-covers", mode, mimirtest.Book)
+		if status != exitOK || out != want {
+			t.Errorf("-covers %s: status %d, stdout %q, want 0 and %q", mode, status, out, want)
+		}
+		if strings.Contains(out, "\x1b") {
+			t.Errorf("-covers %s: escape sequence in output", mode)
 		}
 	}
 }
