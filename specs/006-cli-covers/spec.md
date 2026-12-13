@@ -153,10 +153,10 @@ redirected to a file. Both behave and look as in spec 003, and no cover is downl
 
 ## Assumptions
 
-- One cover at a time, for the most recently found book, beside the list. It shows that the right
+- One cover at a time, for the most recently found book, beside the list (confirmed by the owner, 2026-12-13). It shows that the right
   book was recognised without crowding the list; a cover per row would push most results off a
   normal terminal.
-- Covers are on by default when the terminal supports sixel graphics; the off option is for
+- Covers are on by default when the terminal supports sixel graphics (confirmed by the owner, 2026-12-13); the off option is for
   terminals that claim support but draw badly, or for a quieter screen.
 - Cover links point to well-known public image hosts (Google Books, Open Library). Downloading
   them reveals to those hosts which book was just scanned; this is accepted, as mimir already
