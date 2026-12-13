@@ -9,7 +9,11 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
 ## Dev environment
 
 - Running `direnv allow` loads the dev shell automatically (`.envrc` contains `use flake`). Without direnv, run `nix develop`.
-- The shell provides: `tofu` (OpenTofu, not `terraform`), `tflint`, `gcloud`/`bq`, `gh` with the `gh-stack` extension, `specify` (spec-kit), `claude-code`, and the Nix tools `nixfmt`, `statix` and `deadnix`.
+- The shell provides: `go`, `gopls`, `golangci-lint`, `govulncheck`, `ko`, `tofu` (OpenTofu, not `terraform`), `tflint`, `gcloud`/`bq`, `gh` with the `gh-stack` extension, `specify` (spec-kit), `claude-code`, and the Nix tools `nixfmt`, `statix` and `deadnix`.
+- Go commands, from the repo root. There is no `go.mod` yet, so these apply once the first Go service exists:
+  - `go build ./...`, `go vet ./...` and `go test ./...`.
+  - `golangci-lint run` for linting.
+  - `govulncheck ./...` to scan for known vulnerabilities that the code actually reaches.
 - Nix formatting and lint:
   - `nix fmt` runs `nixfmt-tree` over the whole repo.
   - `statix check .` and `deadnix .` lint the Nix files.
@@ -17,7 +21,7 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
 
 ## Flake notes
 
-- `nixpkgs` follows stable `nixos-26.05`. `nixpkgs-unstable` is used only for tools that need newer versions (currently `gh`, `gh-stack` and `spec-kit`). Keep everything else on stable.
+- `nixpkgs` follows stable `nixos-26.05`. `nixpkgs-unstable` is used only for tools that need newer versions (currently `gh`, `gh-stack` and `spec-kit`). `gopls` and `govulncheck` also come from unstable: they read Go source, so they must be built with the same Go minor version as the stable `go_1_27` toolchain, and their stable builds use Go 1.26. Keep everything else on stable.
 - `gh` looks for extensions only under `$XDG_DATA_HOME/gh/extensions`, never on `PATH`. The flake therefore wraps `gh` so that `XDG_DATA_HOME` points to a store `linkFarm` holding the pinned extensions. To add a gh extension, add it to `ghExtensions`. Installing it with `gh extension install` won't work because that directory is read-only.
 - `claude-code` comes from the `sadjow/claude-code-nix` overlay. It is unfree and allowed explicitly through `allowUnfreePredicate`. In the package list it is written as `pkgs.claude-code` so it doesn't collide with the flake input of the same name.
 
