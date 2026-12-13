@@ -11,7 +11,12 @@ import (
 	"os/signal"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/plain"
 	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/scan"
+	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/session"
+	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/tui"
 	"github.com/ph/cetautomatix/services/mimir/client"
 )
 
@@ -90,19 +95,44 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return exitFailed
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	l := &lookups{c: c, port: *port, out: stdout, errw: stderr}
-
-	switch chooseMode(fs.NArg(), isTerminal(stdin), isTerminal(stdout)) {
-	case modeArgs:
-		return l.run(ctx, argCodes(fs.Args()))
-	case modePiped:
+	switch m := chooseMode(fs.NArg(), isTerminal(stdin), isTerminal(stdout)); m {
+	case modeArgs, modePiped:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		l := &lookups{c: c, port: *port, out: stdout, errw: stderr}
+		if m == modeArgs {
+			return l.run(ctx, argCodes(fs.Args()))
+		}
 		return l.run(ctx, lineCodes(ctx, stdin))
 	default:
-		_, _ = fmt.Fprintln(stderr, "mimir-cli: the interactive session is not available yet; pass codes as arguments or pipe them in")
-		return exitUsage
+		return runSession(m, c, *port, stdin, stdout, stderr)
 	}
+}
+
+// runSession runs an interactive session until the user quits; it always ends with the
+// summary on stdout and exit status 0 (FR-005, FR-012).
+func runSession(m mode, c client.ClientWithResponsesInterface, port int, stdin io.Reader, stdout, stderr io.Writer) int {
+	e := session.New(context.Background(), func(ctx context.Context, code string) scan.Result {
+		return scan.Lookup(ctx, c, code)
+	})
+	defer func() { e.Cancel(); e.Wait() }()
+
+	if m == modePlainSession {
+		sigs := make(chan os.Signal, 2)
+		signal.Notify(sigs, os.Interrupt)
+		defer signal.Stop(sigs)
+		return plain.Run(stdin, stdout, e, port, sigs)
+	}
+
+	// In the terminal's raw mode Ctrl+C arrives as a key; Bubble Tea turns an external
+	// SIGINT into an interrupt message. Both reach the model, so no signal.Notify here.
+	if _, err := tea.NewProgram(tui.New(e, port), tea.WithInput(stdin), tea.WithOutput(stdout)).Run(); err != nil {
+		_, _ = fmt.Fprintf(stderr, "mimir-cli: %v\n", err)
+		return exitFailed
+	}
+	n := e.Counts()
+	_, _ = fmt.Fprintln(stdout, scan.Summary(n.Scanned, n.Found, n.Failed))
+	return exitOK
 }
 
 // isTerminal reports whether f is an *os.File attached to a terminal.
