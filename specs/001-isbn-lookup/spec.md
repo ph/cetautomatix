@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-12-13)
 
 **Input**: User description: "I am building an api that will receive an isbn number and the service
 will look into an sql database if it exist, if it doesn't it will query google books, insert the
