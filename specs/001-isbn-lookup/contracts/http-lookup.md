@@ -1,46 +1,21 @@
 # Contract: `GET /lookup/{code}`
 
-Served on `http://127.0.0.1:<MIMIR_PORT>` only (spec FR-014). No authentication (FR-012).
+The authoritative, machine-readable contract is `services/mimir/openapi.yaml`. Statuses,
+fields, types and error codes are defined there (spec 004), and tests check the handler against
+it. A Go client generated from it is in `services/mimir/client`.
 
-`{code}` is what the scanner typed, or an ISBN: digits, optionally with hyphens or spaces
-(URL-encoded), up to 32 characters. Each successful call adds one to the book's lookup count.
+The service is served on `http://127.0.0.1:<MIMIR_PORT>` only (spec FR-014), with no
+authentication (FR-012).
 
-## 200 OK
+Notes for people:
 
-```json
-{
-  "isbn13": "9780141036144",
-  "isbn10": "0141036141",
-  "title": "Nineteen Eighty-Four",
-  "subtitle": "",
-  "authors": ["George Orwell"],
-  "publisher": "Penguin UK",
-  "published_date": "2008",
-  "page_count": 384,
-  "language": "en",
-  "cover_url": "https://books.google.com/books/content?id=…&printsec=frontcover&img=1&zoom=1",
-  "lookup_count": 3,
-  "first_seen": "2026-12-13T15:04:05Z",
-  "source": "catalog"
-}
-```
-
-- `source` is `catalog` when answered from the catalog, `google_books` when just fetched.
-- Fields the source doesn't provide are `""`, `[]` or `0`. `isbn10` is `""` for 979 books.
-- `cover_url` is `""` when there is no cover; otherwise it is `https`.
-- `Content-Type: application/json`.
-
-## Errors
-
-Body: `{"error": "<code>"}` with `Content-Type: application/json`. Callers switch on `error`, not
-on free text (FR-011).
-
-| Status | `error` | When |
-|--------|---------|------|
-| 400 | `invalid_code` | not a valid barcode or ISBN, or longer than 32 characters |
-| 422 | `not_supported` | valid barcode that isn't a book |
-| 404 | `not_found` | Google Books has no entry listing this ISBN |
-| 503 | `temporarily_unavailable` | Google Books or the catalog unreachable, slow or rate-limited; retry later |
-| 500 | `internal_error` | the service's own fault, e.g. Google Books rejected its key |
-
-Any method other than `GET` gets 405; any other path gets 404 with no JSON body.
+- `{code}` is what the scanner typed, or an ISBN. The service alone decides whether it is valid.
+- Each successful call adds one to the book's lookup count. Failures store and count nothing.
+- `source` is `catalog` when the answer came from the catalog, and `google_books` when the book
+  was just fetched.
+- Fields the source doesn't provide are `""`, `[]` or `0`. They are never missing or null.
+  `isbn10` is `""` for 979 books, and `cover_url` is `""` or an `https` link.
+- Callers switch on the JSON `error` code, not on free text (FR-011). On
+  `temporarily_unavailable` (503), retry later.
+- Any method other than `GET` gets 405, and any other path gets 404. Both come with a short
+  plain-text body that is not meant to be parsed.
