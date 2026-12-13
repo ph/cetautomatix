@@ -35,3 +35,26 @@ Start mimir with an empty catalog on a spare port:
 |---|---|---|
 | i | start with `MIMIR_OPENLIBRARY_CONTACT` set in `.envrc.local` | startup log says `open_library_contact=set`; the address appears in no log line |
 | j | start with `MIMIR_OPENLIBRARY_CONTACT='a) b'` | mimir refuses to start; the error names the variable, not the value |
+
+## Results (2026-12-13)
+
+Run against the real Google Books (key from `.envrc.local`, never printed) and the real Open Library,
+from `openlibrary/3-records`, each section on a fresh catalog.
+
+| Row | Result |
+|---|---|
+| gates | All 8 pass on `openlibrary/1-client` and on `openlibrary/2-fallback`; `go.mod`/`go.sum` unchanged; govulncheck: no vulnerabilities reached |
+| a | 200, `open_library`, count 1, every field as expected (authors from the work, page count 0, language ""), 1.46 s; five more fresh runs took 1.42–2.01 s. About 1 s of each is the wait for the second (authors) request's turn |
+| b | `catalog`, count 2, 2 ms; log has no `open_library` |
+| c | `2014002002` → `catalog`, count 3 |
+| d | `9780441013593` → `google_books`, 0.26 s; log has no `open_library` |
+| e | `9791099999993` → 404 `not_found`, 0.65 s; log `open_library=not_found` |
+| f | mimir-cli row ends `·  #1  ·  new`, exit 0 |
+| g | Open Library refused (unreachable proxy for openlibrary.org only): 503 in 0.35 s, log `open_library=unavailable`. Open Library silent (a proxy that never answers): 503 in 3.95 s and 3.69 s, under 8 s; the second lookup failing again shows nothing was stored |
+| h | With Open Library refused, `9780441013593` → `google_books` then `catalog` count 2 |
+| i | Startup log `"open_library_contact":"set"`; the address is in no log line. Neither the address nor the Google Books key appears in any of the run's logs |
+| j | Refuses to start, exit 1: `environment variable MIMIR_OPENLIBRARY_CONTACT is not a valid contact: …`, without the value |
+
+Correction found while testing: the 404 example was `9782000000001`, whose check digit is wrong
+(the valid form, `9782000000006`, is a junk Open Library record). `9791099999993` replaces it;
+neither source has it. The ISBN-10 of 9782014002003 is `2014002002`.

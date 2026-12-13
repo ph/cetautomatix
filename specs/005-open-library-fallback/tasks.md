@@ -304,16 +304,16 @@ and h.
 
 ## Phase 5: Polish and records
 
-- [ ] T023 Run `nix develop .#ci -c scripts/check` on each layer before pushing. CI passes on
+- [X] T023 Run `nix develop .#ci -c scripts/check` on each layer before pushing. CI passes on
   each PR.
-- [ ] T024 [P] Run `govulncheck ./...`: 0 vulnerabilities reached. `git diff origin/trunk -- go.mod
+- [X] T024 [P] Run `govulncheck ./...`: 0 vulnerabilities reached. `git diff origin/trunk -- go.mod
   go.sum` is empty (no new module).
-- [ ] T025 Live quickstart (rows a–j) with the real Google Books key from `.envrc.local` (never
+- [X] T025 Live quickstart (rows a–j) with the real Google Books key from `.envrc.local` (never
   printed) and the real Open Library, on a fresh catalog. Record the times for row a (SC-001,
   SC-002), and check that the key and the contact appear in no log line.
-- [ ] T026 Conformance table (constitution III) in the layer-3 PR: US1 1–4, US2 1–3, edge cases,
+- [X] T026 Conformance table (constitution III) in the layer-3 PR: US1 1–4, US2 1–3, edge cases,
   FR-001–FR-013, SC-001–SC-008, each with its evidence.
-- [ ] T027 Record the results in `specs/005-open-library-fallback/tasks.md` and `quickstart.md` on
+- [X] T027 Record the results in `specs/005-open-library-fallback/tasks.md` and `quickstart.md` on
   `openlibrary/3-records`.
 
 ---
