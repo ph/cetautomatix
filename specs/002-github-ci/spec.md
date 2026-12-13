@@ -106,9 +106,8 @@ and see it run against `trunk`.
   request reports the same set of results and the merge requirement is never left waiting.
 - **Pull requests with merge conflicts**: GitHub runs no pull request checks on them; they show no
   result until they are rebased. This is GitHub's behavior and stays as is.
-- **Pull requests from forks** (the repository is public): checked like any other, but without
-  any secret and without permission to change the repository. A first-time contributor's run
-  waits for the owner's approval.
+- **Pull requests from forks**: the repository is private and all work happens on branches in
+  it, so pull requests from forks are not run.
 - **Draft pull requests**: checked like any other, since `gh stack submit` opens drafts.
 - **Tool setup failure** (for example a download outage): setup is reported as its own step,
   separate from the gates, so a setup failure is not mistaken for a code failure. The run can be
@@ -116,8 +115,6 @@ and see it run against `trunk`.
 - **Tests that need outside services**: no gate may depend on a live outside service such as
   Google Books, or on any key. The automated tests already use fakes for that.
 - **A gate that hangs**: every run has a time limit and fails when it runs out.
-- **The weekly schedule is turned off**: GitHub turns off scheduled runs in a public repository
-  after 60 days without activity. The project documentation says how to turn it back on.
 
 ## Requirements *(mandatory)*
 
@@ -166,7 +163,8 @@ and see it run against `trunk`.
 - **FR-014**: CI MUST NOT need the dev shell's interactive-only tools (for example the Claude
   Code CLI or the Google Cloud CLI).
 
-**Security** (the repository is public)
+**Security** (the repository is private, but these limit what a compromised tool or action can
+do, and keep CI safe if the repository is made public again)
 
 - **FR-015**: CI MUST NOT need any secret.
 - **FR-016**: The access granted to CI runs MUST default to read-only, with any wider permission
@@ -175,8 +173,7 @@ and see it run against `trunk`.
   secrets (for example GitHub's `pull_request_target` trigger, or `workflow_run` acting on pull
   request code).
 - **FR-018**: Third-party actions MUST be kept to a minimum and pinned to a full commit SHA.
-- **FR-019**: Runs on pull requests from first-time contributors from forks MUST wait for the
-  owner's approval.
+- **FR-019**: CI MUST NOT run for pull requests from forks.
 - **FR-020**: Nothing a pull request run writes, such as a cache, may be used by a `trunk` run.
 
 ### Key Entities
@@ -201,9 +198,10 @@ and see it run against `trunk`.
 - **SC-004**: A contributor can tell which gate failed, and where, from the pull request page in
   one click.
 - **SC-005**: A pull request whose summary check fails cannot be merged into `trunk`.
-- **SC-006**: While the weekly schedule is enabled, a vulnerability that `trunk`'s code reaches is
-  reported within 7 days of its publication in the Go vulnerability database, without any code
-  change.
+- **SC-006**: A vulnerability that `trunk`'s code reaches is reported within 7 days of its
+  publication in the Go vulnerability database, without any code change.
+- **SC-007**: With the tool cache warm, one pull request run uses at most 10 billed runner
+  minutes, so the account's monthly Actions allowance is not used up by routine work.
 
 ## Assumptions
 
@@ -215,8 +213,12 @@ and see it run against `trunk`.
   validation needs no cloud credentials.
 - **Spec-first conformance** (constitution Principle III) is a judgment made by a reviewer and
   recorded in the pull request; CI does not try to automate it.
-- **GitHub Actions** is available (it is enabled, and the repository is public, so runs cost
-  nothing).
+- **GitHub Actions** is enabled. The repository is private (since 2026-12-13), so runs use the
+  account's monthly allowance of Actions minutes; minutes beyond it are billed. Cancelling
+  superseded runs (FR-003) and the tool cache keep usage down (SC-007).
+- **Plan supports branch protection**: on a private repository GitHub offers branch protection
+  only on paid plans. `trunk` answers "not protected" rather than "upgrade required", which
+  suggests the plan allows it; the plan step confirms this before relying on FR-010.
 - **Branch protection**: `trunk` has none today. FR-010 adds it, limited to requiring the summary
   check.
 - **Notifications**: failures reach the owner through GitHub's standard notifications; no other

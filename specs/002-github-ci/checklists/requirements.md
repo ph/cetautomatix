@@ -43,3 +43,5 @@
   detector (stricter than the constitution, not contrary to it).
 - FR-017 and FR-018 name GitHub trigger and action-pinning rules. They are security
   requirements on the feature itself, so they stay in the spec.
+- Repository made private (2026-12-13): fork runs dropped, the public-repo schedule edge case
+  removed, Actions minutes budget added (SC-007), branch protection availability noted.
