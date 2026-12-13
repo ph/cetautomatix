@@ -397,16 +397,16 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
 
 ## Phase 4: Polish and records (layer 4)
 
-- [ ] T028 Run `nix develop .#ci -c scripts/check` on each layer before pushing, and
+- [X] T028 Run `nix develop .#ci -c scripts/check` on each layer before pushing, and
   `govulncheck ./...` with 0 vulnerabilities reached. The only `go.mod` change is
   `golang.org/x/text` becoming direct (and its version).
-- [ ] T029 Live quickstart rows a–o with the real Google Books key from `.envrc.local` (never
+- [X] T029 Live quickstart rows a–o with the real Google Books key from `.envrc.local` (never
   printed) on a fresh catalog. Record each result, the search times from the log, and the
   benchmark from T014.
-- [ ] T030 Conformance table (constitution III) in the layer-4 PR: US1 scenarios 1–7, the edge
+- [X] T030 Conformance table (constitution III) in the layer-4 PR: US1 scenarios 1–7, the edge
   cases, FR-001–FR-014 and SC-001–SC-009, each with its evidence. SC-006, the visual rows p and
   q, and the browser part of SC-007 are the owner's check.
-- [ ] T031 Record the results in `specs/007-catalog-search/tasks.md` and `quickstart.md` on
+- [X] T031 Record the results in `specs/007-catalog-search/tasks.md` and `quickstart.md` on
   `catalogsearch/4-records`.
 
 ---
