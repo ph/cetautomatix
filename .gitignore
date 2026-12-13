@@ -1,3 +1,10 @@
 /.direnv/
 /.claude/worktrees/
 /.envrc.local
+
+# Go
+*.test
+*.out
+
+# mimir local catalog and its SQLite WAL files
+mimir.db*
