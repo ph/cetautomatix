@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/cover"
 	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/plain"
 	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/scan"
 	"github.com/ph/cetautomatix/cmd/mimir-cli/internal/session"
@@ -29,7 +30,7 @@ const (
 )
 
 const usage = `Usage:
-  mimir-cli [-port N] [code ...]
+  mimir-cli [-port N] [-covers MODE] [code ...]
 
 Sends barcodes or ISBNs to mimir on 127.0.0.1 and shows each book.
 
@@ -41,12 +42,16 @@ To quit a session, type q or quit, or press Ctrl+D or Ctrl+C. Quitting waits for
 lookups still in progress; press Ctrl+C again to cancel them.
 
 Options:
-  -port N   mimir's port on 127.0.0.1 (default 8080)
-  -h        show this help
+  -port N       mimir's port on 127.0.0.1 (default 8080)
+  -covers MODE  book covers in a session: auto, on or off (default auto)
+  -h            show this help
 
 Exit status: 0 every code found (or a session ended), 1 a code was not found,
 2 misuse, 130 interrupted.
 `
+
+// coverModes are the -covers values (spec 006 contracts/cli-covers.md).
+var coverModes = map[string]tui.CoverMode{"auto": tui.CoversAuto, "on": tui.CoversOn, "off": tui.CoversOff}
 
 // mode is how codes reach the tool (research R4).
 type mode int
@@ -77,6 +82,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("mimir-cli", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	port := fs.Int("port", 8080, "")
+	coversFlag := fs.String("covers", "auto", "")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, _ = fmt.Fprint(stdout, usage)
@@ -87,6 +93,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	if *port < 1 || *port > 65535 {
 		_, _ = fmt.Fprintf(stderr, "mimir-cli: -port must be between 1 and 65535\n\n%s", usage)
+		return exitUsage
+	}
+	covers, ok := coverModes[*coversFlag]
+	if !ok {
+		_, _ = fmt.Fprintf(stderr, "mimir-cli: -covers must be auto, on or off\n\n%s", usage)
 		return exitUsage
 	}
 	c, err := scan.NewClient(*port)
@@ -105,13 +116,14 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return l.run(ctx, lineCodes(ctx, stdin))
 	default:
-		return runSession(m, c, *port, stdin, stdout, stderr)
+		opts := tui.Options{Covers: covers, NoColor: os.Getenv("NO_COLOR") != ""}
+		return runSession(m, c, *port, opts, stdin, stdout, stderr)
 	}
 }
 
 // runSession runs an interactive session until the user quits; it always ends with the
 // summary on stdout and exit status 0 (FR-005, FR-012).
-func runSession(m mode, c client.ClientWithResponsesInterface, port int, stdin io.Reader, stdout, stderr io.Writer) int {
+func runSession(m mode, c client.ClientWithResponsesInterface, port int, opts tui.Options, stdin io.Reader, stdout, stderr io.Writer) int {
 	e := session.New(context.Background(), func(ctx context.Context, code string) scan.Result {
 		return scan.Lookup(ctx, c, code)
 	})
@@ -126,7 +138,9 @@ func runSession(m mode, c client.ClientWithResponsesInterface, port int, stdin i
 
 	// In the terminal's raw mode Ctrl+C arrives as a key; Bubble Tea turns an external
 	// SIGINT into an interrupt message. Both reach the model, so no signal.Notify here.
-	if _, err := tea.NewProgram(tui.New(e, port), tea.WithInput(stdin), tea.WithOutput(stdout)).Run(); err != nil {
+	// Covers (spec 006): never a forced picture protocol, only what the terminal reports.
+	opts.Fetch, opts.Cache = cover.NewFetcher().Fetch, cover.NewCache(100)
+	if _, err := tea.NewProgram(tui.New(e, port, opts), tea.WithInput(stdin), tea.WithOutput(stdout)).Run(); err != nil {
 		_, _ = fmt.Fprintf(stderr, "mimir-cli: %v\n", err)
 		return exitFailed
 	}
