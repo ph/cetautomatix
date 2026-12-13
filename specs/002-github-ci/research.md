@@ -69,14 +69,20 @@ are re-checked when the workflows are written.
 ## R5. Triggers, cancellation and time limits
 
 - **Decision**: the `ci` workflow runs on `pull_request` (types `opened`, `reopened`,
-  `synchronize`, and `edited` when the base branch changed) and on `push` to `trunk`.
+  `synchronize`, `edited`) and on `push` to `trunk`. No job or step is ever skipped by a
+  condition, except gates when the run was cancelled.
   Concurrency group: the pull request number, or the commit SHA on `trunk`;
   `cancel-in-progress` is true only for pull requests. `timeout-minutes: 30` on the job. Runner
   pinned to `ubuntu-24.04`.
-- **Rationale**: FR-001, FR-002, FR-003, FR-011. `edited` fires on title edits too, so the job
-  runs for it only when `github.event.changes.base` is set. Grouping `trunk` runs by SHA means
-  two quick merges never cancel each other (FR-002).
-- **Alternatives**: `pull_request` with no type list (misses base changes); a branch-wide
+- **Rationale**: FR-001, FR-002, FR-003, FR-011. `edited` also fires on title and body edits,
+  and every `edited` event runs the full job. Skipping the job when the base is unchanged would
+  be unsafe: GitHub counts a skipped run as a pass, and the newest run of `ci` is the one the merge
+  rule reads, so editing the title of a failing pull request would make it mergeable. The cost is
+  small: edits made together with a push (as `gh stack submit` may do) fall in the same
+  concurrency group, so the older run is cancelled. Grouping `trunk` runs by SHA means two quick
+  merges never cancel each other (FR-002).
+- **Alternatives**: `pull_request` with no type list (misses base changes); running on `edited`
+  only when the base changed (unsafe, see above); a branch-wide
   concurrency group on `trunk` (would cancel a run that a later merge supersedes, hiding which
   merge broke it).
 

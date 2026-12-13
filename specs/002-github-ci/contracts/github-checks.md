@@ -4,7 +4,7 @@
 
 | Workflow file | Name | Triggers | Job (check name) | Time limit |
 |---------------|------|----------|------------------|------------|
-| `.github/workflows/ci.yml` | `ci` | pull request opened, reopened, new commits, base branch changed; push to `trunk` | `ci` | 30 min |
+| `.github/workflows/ci.yml` | `ci` | pull request opened, reopened, new commits, edited (which covers a base branch change); push to `trunk` | `ci` | 30 min |
 | `.github/workflows/vulncheck.yml` | `vulncheck` | Mondays 06:00 UTC; started by hand | `govulncheck` | 15 min |
 
 ## The `ci` job
