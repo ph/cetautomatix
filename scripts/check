@@ -40,10 +40,14 @@ needs_go() {
 	return 0
 }
 
+# nix_fmt fails when `nix fmt` changes anything. It compares the tree before and
+# after, so uncommitted edits of your own don't count as formatting changes.
 nix_fmt() {
+	before=$(git diff | cksum)
 	nix fmt || return 1
-	if ! git diff --exit-code; then
-		echo "nix fmt changed the files above; run 'nix fmt' and commit the result"
+	if [ "$(git diff | cksum)" != "$before" ]; then
+		git diff
+		echo "nix fmt changed files; run 'nix fmt' and commit the result"
 		return 1
 	fi
 }
