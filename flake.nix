@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # Only for tools that need newer versions than stable (gh, gh-stack).
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     claude-code.url = "github:sadjow/claude-code-nix";
   };
@@ -10,6 +12,7 @@
   outputs =
     {
       nixpkgs,
+      nixpkgs-unstable,
       flake-utils,
       claude-code,
       ...
@@ -25,18 +28,19 @@
           config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude-code" ];
         };
         inherit (pkgs) lib;
+        pkgsUnstable = nixpkgs-unstable.legacyPackages.${system};
 
         # gh only discovers extensions under $XDG_DATA_HOME/gh/extensions, not on
         # PATH, so wrap gh to point at a store dir holding our pinned extensions.
         ghExtensions = pkgs.linkFarm "gh-extensions" [
           {
             name = "gh/extensions/gh-stack/gh-stack";
-            path = "${pkgs.gh-stack}/bin/gh-stack";
+            path = "${pkgsUnstable.gh-stack}/bin/gh-stack";
           }
         ];
         ghWithExtensions = pkgs.symlinkJoin {
           name = "gh-with-extensions";
-          paths = [ pkgs.gh ];
+          paths = [ pkgsUnstable.gh ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postBuild = ''
             wrapProgram $out/bin/gh --set XDG_DATA_HOME ${ghExtensions}
