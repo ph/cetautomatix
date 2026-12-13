@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft (reviewed 2026-12-13)
+**Status**: Approved (owner, 2026-12-13)
 
 **Input**: User description: "When Google Books has no entry for a scanned ISBN, mimir should look
 the book up in Open Library before answering not found, so books missing from Google Books (for
