@@ -57,8 +57,10 @@ error fails `golangci-lint` and cannot be merged into `trunk`.
 
 - [X] T007 [US1] In `.github/workflows/ci.yml`, add the trigger `pull_request` with `types: [opened, reopened, synchronize, edited]` (every type runs the full job; research R5) and one step per gate after `setup`, named `go-build`, `go-vet`, `go-test`, `golangci-lint`, `govulncheck`, `nix-fmt`, `statix`, each running `nix develop .#ci -c scripts/check <gate>` with `if: ${{ !cancelled() }}`, so every gate reports even after an earlier one failed.
 - [X] T008 [US1] Lint the workflow locally before pushing: parse `.github/workflows/ci.yml` with `python3 -c 'import yaml…'` or `nix run nixpkgs#actionlint -- .github/workflows/*.yml` (actionlint run ad hoc, not added to the flake), fix every finding.
-- [ ] T009 [US1] With the owner's go-ahead to push: submit the stack (`gh stack submit --auto`) and check quickstart §2 row (a) on this layer's own pull request: `ci` passes, the five Go gates say not applicable, `nix-fmt` and `statix` pass, the summary table is on the run page.
-- [ ] T010 [US1] SC-003: run quickstart §3 — one throwaway pull request per gate, based on a branch that has the mimir Go code (or on `trunk` once mimir has merged), each breaking one gate as listed; record that the named gate failed and `ci` failed; close the pull requests and delete their branches.
+- [X] T009 [US1] With the owner's go-ahead to push: submit the stack (`gh stack submit --auto`) and check quickstart §2 row (a) on this layer's own pull request: `ci` passes, the five Go gates say not applicable, `nix-fmt` and `statix` pass, the summary table is on the run page.
+  - 2026-12-13: PR #53, run 49133240166 passed in about 1 min (cold cache): Go gates not applicable, `nix-fmt` and `statix` passed, summary table on the run page.
+- [X] T010 [US1] SC-003: run quickstart §3 — one throwaway pull request per gate, based on a branch that has the mimir Go code (or on `trunk` once mimir has merged), each breaking one gate as listed; record that the named gate failed and `ci` failed; close the pull requests and delete their branches.
+  - 2026-12-13: throwaway PRs #61–#67, each failed its own gate: syntax error → `go-build` (and every Go gate); `Printf("%d", "x")` → `go-vet` (also `go-test`, `golangci-lint`); `t.Fatal` → `go-test`; unchecked `os.Remove` → `golangci-lint`; `x/text` v0.3.7 calling `ParseAcceptLanguage` → `govulncheck` (GO-2022-1059); misformatted `flake.nix` → `nix-fmt`; manual inherit → `statix`. Closed, branches deleted.
 
 **Checkpoint**: US1 delivers value as soon as layer 3 merges; T018 adds the merge block.
 
@@ -73,6 +75,7 @@ twice quickly, the first run is cancelled.
 
 - [X] T011 [US2] In `.github/workflows/ci.yml`, add `concurrency: { group: "ci-${{ github.event.pull_request.number || github.sha }}", cancel-in-progress: ${{ github.event_name == 'pull_request' }} }`, and confirm the `pull_request` trigger has no `branches:` filter, so any base branch is checked (FR-001).
 - [ ] T012 [US2] Check quickstart §2 rows (b), (c) and (d) on the CI stack itself (layer 2 is based on layer 1, so its pull request is a stacked one); record the run links.
+  - 2026-12-13: (b) and (c) passed on PR #53 (runs 49133427509 cancelled, 49133444011 passed). (d) not observed: both stacks so far were merged as a single commit, so no upper PR was ever retargeted to `trunk`. The `edited` trigger that covers it is in place; check it on the first stack merged layer by layer.
 
 **Checkpoint**: every layer of every stack is checked.
 
@@ -88,6 +91,7 @@ weekly.
 - [X] T013 [US3] In `.github/workflows/ci.yml`, add the trigger `push: { branches: [trunk] }`. With T011's concurrency group, each `trunk` commit is its own group and is never cancelled (FR-002); the cache steps save only on `trunk` (T005).
 - [X] T014 [P] [US3] Create `.github/workflows/vulncheck.yml`: `name: vulncheck`; `on: schedule: - cron: '0 6 * * 1'` and `workflow_dispatch`; `permissions: contents: read`; one job `govulncheck` on `ubuntu-24.04`, `timeout-minutes: 15`; steps `checkout` (pinned, `ref: trunk`, `persist-credentials: false`), `install nix` (pinned), `restore caches` (same keys as `ci.yml`, `save: false` / restore only), `setup` (`nix develop .#ci -c true`), `govulncheck` (`nix develop .#ci -c scripts/check govulncheck`; reports not applicable without Go code, FR-004). Pins exactly as in T005.
 - [ ] T015 [US3] After layer 3 merges (or on the owner's go-ahead to test earlier): check quickstart §2 rows (e) and (f) — two quick merges each get a full `trunk` run; `vulncheck` started by hand finishes within 15 minutes.
+  - 2026-12-13: every `trunk` commit got a full run (49134076418 after the CI stack, 49136414043 after mimir, all seven gates passing); `vulncheck` started by hand passed in 42 s (run 49134174194). Two separate quick merges not observed yet, for the same reason as T012 (d).
 
 **Checkpoint**: all three stories done.
 
@@ -97,7 +101,8 @@ weekly.
 
 - [X] T016 Run T008's workflow lint again over both files and `nix develop .#ci -c scripts/check` over the whole tree; all pass.
 - [ ] T017 SC-002 and SC-007: after a `trunk` run has saved the caches, re-run a pull request's `ci` 5 times; record the median time to result (≤ 10 min) and the billed minutes per run (≤ 10) from the run's usage page; record one cold-cache run (≤ 20 min). If a target is missed, report it to the owner with the numbers before changing anything.
-- [ ] T018 With the owner's explicit go-ahead, after layer 3 has merged into `trunk`: create the ruleset from `contracts/github-checks.md` — `gh api -X POST repos/ph/cetautomatix/rulesets` with name `trunk: require ci`, target branch `trunk`, enforcement `active`, rule `required_status_checks` with context `ci` and `strict_required_status_checks_policy: false`, no bypass actors. If GitHub refuses because of the plan, stop and ask the owner (research R8). Read it back with `gh api repos/ph/cetautomatix/rulesets` and confirm a failing pull request into `trunk` shows merging blocked (SC-005).
+- [X] T018 With the owner's explicit go-ahead, after layer 3 has merged into `trunk`: create the ruleset from `contracts/github-checks.md` — `gh api -X POST repos/ph/cetautomatix/rulesets` with name `trunk: require ci`, target branch `trunk`, enforcement `active`, rule `required_status_checks` with context `ci` and `strict_required_status_checks_policy: false`, no bypass actors. If GitHub refuses because of the plan, stop and ask the owner (research R8). Read it back with `gh api repos/ph/cetautomatix/rulesets` and confirm a failing pull request into `trunk` shows merging blocked (SC-005).
+  - 2026-12-13: ruleset 29419230 `trunk: require ci`, active, requires `ci`, not strict, no bypass. Throwaway PRs #66 and #67 into `trunk` showed merging BLOCKED while `ci` failed.
 - [ ] T019 Conformance: check every acceptance scenario, edge case, FR-001–FR-020 and SC-001–SC-007 against the result, one by one, and put the table in the pull request descriptions (constitution III).
 
 ---
