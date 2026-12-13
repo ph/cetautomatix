@@ -63,7 +63,7 @@
         formatter = pkgs.nixfmt-tree;
 
         # `nix develop .#ci`: only what `scripts/check` needs, for CI and quick local runs.
-        devShells.ci = pkgs.mkShell { packages = gateTools; };
+        devShells.ci   =   pkgs.mkShell {packages=gateTools;};
 
         devShells.default = pkgs.mkShell {
           packages =
