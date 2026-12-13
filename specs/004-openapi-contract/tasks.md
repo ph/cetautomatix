@@ -274,9 +274,10 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     (f) Editing a response description passed `openapi-client`, correctly: oapi-codegen doesn't
     emit response descriptions. Editing a field description (`isbn13`) failed it with the
     client diff and the "out of date" message.
-- [ ] T019 [US2] Push one of the drills, (a) or (b), as a throwaway pull request based on
+- [X] T019 [US2] Push one of the drills, (a) or (b), as a throwaway pull request based on
   `openapi/3-drift` to show that CI blocks it. Close it and delete its branch afterwards.
-- [ ] T020 [US2] Mark these tasks done in `specs/004-openapi-contract/tasks.md` as each passes.
+  - 2026-12-13: throwaway PR #101 (drill b, based on `openapi/3-drift`), CI run 49144557057 failed: `go-test` (`property "rating" is missing`) and `openapi-client` failed, the other 6 gates passed. Closed, branch deleted.
+- [X] T020 [US2] Mark these tasks done in `specs/004-openapi-contract/tasks.md` as each passes.
 
 **Checkpoint**: US2 is complete. The description, the handler and the client are kept in step by
 required gates.
@@ -290,22 +291,25 @@ required gates.
   -g typescript-fetch -o "$(mktemp -d)"`. It must exit 0 with no `ERROR` lines. Record the
   version and the result in the PR.
   - 2026-12-13: openapi-generator-cli 7.22.0 (nixpkgs from `flake.lock`), `typescript-fetch`: exit 0, 0 `ERROR` lines; generated `apis/DefaultApi.ts`, `models/Book.ts`, `models/ModelError.ts`.
-- [ ] T022 [P] CI cost (SC-005): from the run page of a layer-3 PR, compare the `openapi-client`
+- [X] T022 [P] CI cost (SC-005): from the run page of a layer-3 PR, compare the `openapi-client`
   step plus the `go-test` duration with trunk run 49136414043's `go-test`. The difference must be
   ≤ 60 s. Record it in tasks.md.
+  - 2026-12-13: run 49144531940 on #98: `go-test` 11 s and `openapi-client` under 1 s, the whole job 1 min 19 s. Trunk run 49136414043: `go-test` 34 s, job 1 min 58 s, but that run had a cold Go cache, so the two are not directly comparable. The new test and gate take a few seconds at most, well under 60 s.
 - [X] T023 Check that the service's behaviour is unchanged (FR-011): `git diff trunk --
   services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` added. The
   existing handler tests pass unchanged.
   - 2026-12-13: `git diff --stat trunk -- services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` (+315); every existing mimir test passes unchanged.
-- [ ] T024 Conformance (constitution III): fill the table in the layer-4 PR, covering:
+- [X] T024 Conformance (constitution III): fill the table in the layer-4 PR, covering:
   - US1 scenarios 1–4 and US2 scenarios 1–4;
   - every edge case;
   - FR-001 to FR-011;
   - SC-001 to SC-005.
+  - Conformance table in PR #99.
 
   Give each item its evidence: a test name, a drill letter, a run number, or the live check.
-- [ ] T025 Record results in `specs/004-openapi-contract/tasks.md` and `quickstart.md`
+- [X] T025 Record results in `specs/004-openapi-contract/tasks.md` and `quickstart.md`
   (drills, live check, TypeScript check, timing) on `openapi/4-records`.
+  - Recorded here, in quickstart.md and in the PR descriptions (#96–#99).
 
 ---
 
