@@ -163,7 +163,7 @@ const (
 // title and authors are cut with "…" first. width 0 means no limit (plain output).
 func Row(r Result, port, width int) string {
 	if r.Failure != nil {
-		return fit(fmt.Sprintf("%s %s  %s", SymbolFailure, r.Code, r.Failure.Message(port)), width)
+		return Fit(fmt.Sprintf("%s %s  %s", SymbolFailure, r.Code, r.Failure.Message(port)), width)
 	}
 	b := r.Book
 	what := b.Title
@@ -182,9 +182,9 @@ func Row(r Result, port, width int) string {
 	if width > 0 {
 		avail := width - utf8.RuneCountInString(head) - utf8.RuneCountInString(tail)
 		if avail < 2 {
-			return fit(head+what+tail, width)
+			return Fit(head+what+tail, width)
 		}
-		what = fit(what, avail)
+		what = Fit(what, avail)
 	}
 	return head + what + tail
 }
@@ -194,8 +194,8 @@ func Summary(scanned, found, failed int) string {
 	return fmt.Sprintf("scanned %d · found %d · failed %d", scanned, found, failed)
 }
 
-// fit cuts s to width runes, ending in "…" when cut. width <= 0 means no limit.
-func fit(s string, width int) string {
+// Fit cuts s to width runes, ending in "…" when cut. width <= 0 means no limit.
+func Fit(s string, width int) string {
 	if width <= 0 || utf8.RuneCountInString(s) <= width {
 		return s
 	}
