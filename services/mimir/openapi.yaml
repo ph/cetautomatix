@@ -1,0 +1,188 @@
+openapi: 3.0.3
+info:
+  title: mimir
+  version: 1.0.0
+  description: |
+    Looks up a book by scanned barcode or ISBN. Answers from a local catalog, and fetches books
+    it has never seen from Google Books. This file is the authoritative contract (spec 004); the
+    Go client in services/mimir/client is generated from it.
+
+    - No authentication.
+    - Listens on 127.0.0.1 only. The port comes from MIMIR_PORT and defaults to 8080.
+    - Every successful lookup adds one to the book's lookup count.
+    - Any method other than GET gets 405 with a short text/plain body that clients must not
+      parse.
+    - Any path other than /lookup/{code} gets 404 with a short text/plain body that clients must
+      not parse. On /lookup/{code}, 404 is always the JSON not_found answer.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /lookup/{code}:
+    description: |
+      Only GET is defined. Any other method gets 405 with a text/plain body that clients must
+      not parse.
+    get:
+      operationId: lookupBook
+      summary: Look up a book by barcode or ISBN.
+      description: |
+        Answers from the catalog when the book is known; otherwise fetches it from Google Books,
+        stores it, and answers. Each successful call adds one to the book's lookup count.
+        Failures store and count nothing.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: |
+            What the scanner typed, or an ISBN: digits, optionally with hyphens or spaces, at most
+            32 bytes, URL-encoded. The service alone validates it; a malformed code gets 400
+            invalid_code.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The book.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+              example:
+                isbn13: "9780141036144"
+                isbn10: "0141036141"
+                title: Nineteen Eighty-Four
+                subtitle: ""
+                authors: [George Orwell]
+                publisher: Penguin UK
+                published_date: "2008"
+                page_count: 384
+                language: en
+                cover_url: https://books.google.com/books/content?id=AAAAAAAAAAAA&printsec=frontcover&img=1&zoom=1
+                lookup_count: 3
+                first_seen: "2026-12-13T15:04:05Z"
+                source: catalog
+        "400":
+          description: Not a valid barcode or ISBN, or longer than 32 bytes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_code
+        "404":
+          description: "The JSON not_found answer: Google Books has no entry listing this ISBN."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: not_found
+        "422":
+          description: A valid barcode that isn't a book.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: not_supported
+        "500":
+          description: The service's own fault, for example Google Books rejected its key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: internal_error
+        "503":
+          description: Google Books or the catalog is unreachable, slow or rate-limited; retry later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: temporarily_unavailable
+components:
+  schemas:
+    Book:
+      type: object
+      additionalProperties: false
+      required:
+        - isbn13
+        - isbn10
+        - title
+        - subtitle
+        - authors
+        - publisher
+        - published_date
+        - page_count
+        - language
+        - cover_url
+        - lookup_count
+        - first_seen
+        - source
+      properties:
+        isbn13:
+          type: string
+          description: The book's ISBN-13.
+        isbn10:
+          type: string
+          description: The book's ISBN-10; "" for 979 books.
+        title:
+          type: string
+          description: May be "".
+        subtitle:
+          type: string
+          description: May be "".
+        authors:
+          type: array
+          items:
+            type: string
+          description: May be empty, never null.
+        publisher:
+          type: string
+          description: May be "".
+        published_date:
+          type: string
+          description: Free text as Google Books gives it, e.g. 2008 or 2008-05-01; may be "".
+        page_count:
+          type: integer
+          minimum: 0
+          description: 0 when unknown.
+        language:
+          type: string
+          description: Language code such as en; may be "".
+        cover_url:
+          type: string
+          description: '"" when there is no cover, otherwise an https link.'
+        lookup_count:
+          type: integer
+          minimum: 1
+          description: Successful lookups of this book so far, this one included.
+        first_seen:
+          type: string
+          format: date-time
+          description: When the book was first looked up; UTC, RFC 3339.
+        source:
+          type: string
+          enum: [catalog, google_books]
+          description: |
+            catalog: answered from the catalog. google_books: just fetched from Google Books.
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          enum:
+            - invalid_code
+            - not_supported
+            - not_found
+            - temporarily_unavailable
+            - internal_error
+          description: |
+            invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
+            not_supported: a valid barcode that isn't a book.
+            not_found: Google Books has no entry listing this ISBN.
+            temporarily_unavailable: Google Books or the catalog is unreachable, slow or
+            rate-limited; retry later.
+            internal_error: the service's own fault, e.g. Google Books rejected its key.
