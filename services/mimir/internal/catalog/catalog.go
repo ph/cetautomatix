@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver; pure Go, no cgo
@@ -44,6 +45,10 @@ const columns = `isbn13, isbn10, title, subtitle, authors, publisher, published_
 
 // Open opens or creates the catalog at path and applies the schema.
 func Open(ctx context.Context, path string) (*Store, error) {
+	// The path goes into a "file:" connection string, where ? and # have meaning.
+	if path == "" || strings.ContainsAny(path, "?#") {
+		return nil, fmt.Errorf("open catalog: invalid path %q: must be non-empty without ? or #", path)
+	}
 	q := url.Values{}
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "busy_timeout(5000)")

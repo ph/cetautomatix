@@ -175,3 +175,12 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 		t.Fatalf("book lost after reopening: found %v, %v", ok, err)
 	}
 }
+
+func TestOpenRejectsAmbiguousPaths(t *testing.T) {
+	for _, p := range []string{"", "a?mode=ro", "a#b"} {
+		if s, err := Open(context.Background(), p); err == nil {
+			_ = s.Close()
+			t.Errorf("Open(%q) succeeded, want an error", p)
+		}
+	}
+}
