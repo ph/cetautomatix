@@ -9,13 +9,16 @@ This is a monorepo with one Go module, `github.com/ph/cetautomatix`, whose `go.m
 Services:
 - `services/mimir`: looks up books by scanned barcode or ISBN, with a local SQLite catalog and Google Books as the source. It runs locally: `GOOGLE_BOOKS_API_KEY=… go run ./services/mimir` listens on `127.0.0.1:8080`. Spec: `specs/001-isbn-lookup/`. Its API is described in `services/mimir/openapi.yaml` (OpenAPI 3.0.3, the source of truth, spec `specs/004-openapi-contract/`); the Go client in `services/mimir/client` is generated from it with `go generate ./services/mimir/client`, and `services/mimir/internal/lookup/openapi_test.go` checks that the description is valid and matches the handler.
 
+Tools:
+- `cmd/mimir-cli`: sends scanned or typed codes to mimir through `services/mimir/client` and shows each book. `go run ./cmd/mimir-cli` starts a session (scan or type codes, `q` to quit); pass codes as arguments or pipe them in for plain one-line-per-code output and a script-friendly exit status; `-port` if mimir isn't on 8080. Spec: `specs/003-scan-cli/`.
+
 ## Dev environment
 
 - Running `direnv allow` loads the dev shell automatically (`.envrc` contains `use flake`). Without direnv, run `nix develop`.
 - The shell provides: `go`, `gopls`, `golangci-lint`, `govulncheck`, `ko`, `tofu` (OpenTofu, not `terraform`), `tflint`, `gcloud`/`bq`, `gh` with the `gh-stack` extension, `specify` (spec-kit), `claude-code`, and the Nix tools `nixfmt`, `statix` and `deadnix`.
 - Go commands, from the repo root:
   - `go build ./...`, `go vet ./...` and `go test ./...`.
-  - To run a single test: `go test ./services/mimir/... -run TestParse -v`.
+  - To run a single test: `go test ./services/mimir/... -run TestParse -v` (or `go test ./cmd/mimir-cli/... -run TestLookup -v`).
   - `golangci-lint run` for linting.
   - `govulncheck ./...` to scan for known vulnerabilities that the code actually reaches.
 - Nix formatting and lint:
