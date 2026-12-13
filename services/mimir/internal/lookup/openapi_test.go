@@ -1,10 +1,17 @@
 package lookup
 
 import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
+
+	"github.com/ph/cetautomatix/services/mimir/client"
+	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
+	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
 )
 
 // specPath is the API description, relative to this package (spec 004).
@@ -83,4 +90,70 @@ func lookupOperation(t *testing.T, doc *openapi3.T) *openapi3.Operation {
 			len(doc.Paths.Map()), len(item.Operations()))
 	}
 	return item.Get
+}
+
+// TestGeneratedClient drives the real handler through the client generated from
+// the description (spec US1): typed books and typed error codes, no manual parsing.
+func TestGeneratedClient(t *testing.T) {
+	newClient := func(t *testing.T, f *fakeFetcher) *client.ClientWithResponses {
+		t.Helper()
+		var logs bytes.Buffer
+		srv := httptest.NewServer(newTestMux(newFakeCatalog(), f, &logs))
+		t.Cleanup(srv.Close)
+		c, err := client.NewClientWithResponses(srv.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+
+	t.Run("book", func(t *testing.T) {
+		c := newClient(t, &fakeFetcher{book: catalog.Book{
+			Title: "Nineteen Eighty-Four", Authors: []string{"George Orwell"},
+		}})
+		for i, want := range []struct {
+			source client.BookSource
+			count  int
+		}{{client.GoogleBooks, 1}, {client.Catalog, 2}} {
+			r, err := c.LookupBookWithResponse(t.Context(), "9780141036144")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.StatusCode() != http.StatusOK || r.JSON200 == nil {
+				t.Fatalf("lookup %d: status %d, body %s", i+1, r.StatusCode(), r.Body)
+			}
+			b := r.JSON200
+			if b.Title != "Nineteen Eighty-Four" || !slices.Equal(b.Authors, []string{"George Orwell"}) ||
+				b.Isbn13 != "9780141036144" || b.Source != want.source || b.LookupCount != want.count {
+				t.Errorf("lookup %d: got %+v, want source %s count %d", i+1, b, want.source, want.count)
+			}
+		}
+	})
+
+	for _, tc := range []struct {
+		name   string
+		code   string
+		err    error
+		status int
+		want   client.ErrorError
+		body   func(*client.LookupBookResponse) *client.Error
+	}{
+		{"invalid", "123", nil, 400, client.InvalidCode, func(r *client.LookupBookResponse) *client.Error { return r.JSON400 }},
+		{"not a book", "036000291452", nil, 422, client.NotSupported, func(r *client.LookupBookResponse) *client.Error { return r.JSON422 }},
+		{"not found", "9780141036144", googlebooks.ErrNotFound, 404, client.NotFound, func(r *client.LookupBookResponse) *client.Error { return r.JSON404 }},
+		{"unavailable", "9780141036144", googlebooks.ErrUnavailable, 503, client.TemporarilyUnavailable, func(r *client.LookupBookResponse) *client.Error { return r.JSON503 }},
+		{"rejected", "9780141036144", googlebooks.ErrRejected, 500, client.InternalError, func(r *client.LookupBookResponse) *client.Error { return r.JSON500 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newClient(t, &fakeFetcher{err: tc.err})
+			r, err := c.LookupBookWithResponse(t.Context(), tc.code)
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := tc.body(r)
+			if r.StatusCode() != tc.status || e == nil || e.Error != tc.want {
+				t.Errorf("status %d, error %+v, want %d %s (body %s)", r.StatusCode(), e, tc.status, tc.want, r.Body)
+			}
+		})
+	}
 }
