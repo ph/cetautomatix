@@ -222,6 +222,8 @@ the service isn't reachable and on which port, within the time limit.
 - The owner asked for a pretty terminal interface built with Bubble Tea ("bubble"); the plan will
   use it and justify the dependency under Principle IV. This spec only states what the display
   must do.
+- The tool is named `scan` and lives in `cmd/scan/`, as the owner chose (constitution 1.4.0,
+  Principle I). It is a command-line tool, not a deployed service.
 - The tool runs on the same machine as the lookup service, which only listens on the local
   machine (feature 001, FR-014). Reaching a service on another machine is out of scope.
 - The tool is for the owner's own use: no login, no configuration file, no history saved between
