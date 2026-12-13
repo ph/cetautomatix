@@ -1,0 +1,52 @@
+{
+ "ISBN:9782070612758": {
+  "bib_key": "ISBN:9782070612758",
+  "info_url": "http://openlibrary.org/books/OL9567312M/Le_Petit_Prince",
+  "preview": "noview",
+  "preview_url": "http://openlibrary.org/books/OL9567312M/Le_Petit_Prince",
+  "thumbnail_url": "https://covers.openlibrary.org/b/id/2137711-S.jpg",
+  "details": {
+   "publishers": [
+    "Editions Gallimard"
+   ],
+   "number_of_pages": 120,
+   "isbn_10": [
+    "2070612759"
+   ],
+   "covers": [
+    2137711
+   ],
+   "physical_format": "Paperback",
+   "key": "/books/OL9567312M",
+   "authors": [
+    {
+     "key": "/authors/OL31901A",
+     "name": "Antoine de Saint-Exupéry"
+    }
+   ],
+   "isbn_13": [
+    "9782070612758"
+   ],
+   "title": "Le Petit Prince",
+   "identifiers": {
+    "goodreads": [
+     "832605"
+    ]
+   },
+   "languages": [
+    {
+     "key": "/languages/fre"
+    }
+   ],
+   "publish_date": "March 2007",
+   "works": [
+    {
+     "key": "/works/OL10263W"
+    }
+   ],
+   "type": {
+    "key": "/type/edition"
+   }
+  }
+ }
+}

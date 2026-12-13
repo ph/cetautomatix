@@ -17,7 +17,7 @@ Start mimir with an empty catalog on a spare port:
 |---|---|---|
 | a | `curl -s 127.0.0.1:8099/lookup/9782014002003` | 200, title `Le meilleur d’Asterix et Obelix - Idéfix`, publisher `Editions Albert René`, date `2015`, authors René Goscinny and Albert Uderzo, cover `https://covers.openlibrary.org/b/id/14569827-M.jpg`, `source` `open_library`, `lookup_count` 1, within 6 s (SC-001, SC-002) |
 | b | the same again | `source` `catalog`, `lookup_count` 2; mimir's log shows no `open_library` attribute |
-| c | `…/lookup/2014002007` (its ISBN-10) | `catalog`, count 3 |
+| c | `…/lookup/2014002002` (its ISBN-10) | `catalog`, count 3 |
 | d | `…/lookup/9780441013593` (a Google Books book, new) | `google_books`, and the log shows no `open_library` |
 | e | `…/lookup/9782000000001` (valid, in neither source) | 404 `not_found`, log `open_library=not_found` |
 | f | `go run ./cmd/mimir-cli -port 8099 9782014002003` after a fresh catalog | row ends `· new` (spec 003 dependency) |

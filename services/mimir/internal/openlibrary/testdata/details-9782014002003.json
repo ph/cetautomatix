@@ -1,0 +1,32 @@
+{
+ "ISBN:9782014002003": {
+  "bib_key": "ISBN:9782014002003",
+  "info_url": "http://openlibrary.org/books/OL50557054M/Le_meilleur_d’Asterix_et_Obelix_-_Idéfix",
+  "preview": "noview",
+  "preview_url": "http://openlibrary.org/books/OL50557054M/Le_meilleur_d’Asterix_et_Obelix_-_Idéfix",
+  "thumbnail_url": "https://covers.openlibrary.org/b/id/14569827-S.jpg",
+  "details": {
+   "works": [
+    {
+     "key": "/works/OL37531634W"
+    }
+   ],
+   "title": "Le meilleur d’Asterix et Obelix - Idéfix",
+   "publishers": [
+    "Editions Albert René"
+   ],
+   "publish_date": "2015",
+   "key": "/books/OL50557054M",
+   "type": {
+    "key": "/type/edition"
+   },
+   "identifiers": {},
+   "covers": [
+    14569827
+   ],
+   "isbn_13": [
+    "9782014002003"
+   ]
+  }
+ }
+}

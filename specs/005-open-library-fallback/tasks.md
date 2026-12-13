@@ -34,10 +34,10 @@ Library trouble is reported honestly" (P2).
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `services/mimir/internal/openlibrary/doc.go`: "Package openlibrary fetches a
+- [X] T001 Create `services/mimir/internal/openlibrary/doc.go`: "Package openlibrary fetches a
   book's details from Open Library's Books API, as mimir's fallback when Google Books has no entry
   (spec 005)."
-- [ ] T002 [P] Copy the recorded Open Library answers into
+- [X] T002 [P] Copy the recorded Open Library answers into
   `services/mimir/internal/openlibrary/testdata/`: `details-9782014002003.json`,
   `details-9782070612758.json`, `data-9782014002003.json`. They are in
   `/tmp/claude-1000/s/450121442014/scratchpad/ol/testdata/`. If that folder is gone, re-fetch them
@@ -49,7 +49,7 @@ Library trouble is reported honestly" (P2).
 
 ## Phase 2: Foundational (the `openlibrary` package)
 
-- [ ] T003 [P] Write `services/mimir/internal/openlibrary/languages.go`: `func languageCode(key
+- [X] T003 [P] Write `services/mimir/internal/openlibrary/languages.go`: `func languageCode(key
   string) string`. It maps `/languages/<marc>` (an ISO 639-2/B code) to ISO 639-1 through a
   table of at least these: eng→en, fre→fr, ger→de, spa→es, ita→it, por→pt, dut→nl, swe→sv,
   dan→da, nor→no, fin→fi, ice→is, pol→pl, cze→cs, slo→sk, hun→hu, rum→ro, bul→bg, gre→el,
@@ -57,7 +57,7 @@ Library trouble is reported honestly" (P2).
   urd→ur, chi→zh, jpn→ja, kor→ko, vie→vi, tha→th, ind→id, may→ms, tgl→tl, cat→ca, baq→eu,
   glg→gl, wel→cy, gle→ga, lat→la, epo→eo, lit→lt, lav→lv, est→et, alb→sq, arm→hy, geo→ka,
   afr→af, swa→sw. Anything else, or a malformed key, gives "" (research R7).
-- [ ] T004 Write `services/mimir/internal/openlibrary/shared.go` (research R4, R5):
+- [X] T004 Write `services/mimir/internal/openlibrary/shared.go` (research R4, R5):
   - **`type gate struct { mu sync.Mutex; interval time.Duration; next time.Time }`** with
     `func (g *gate) wait(ctx context.Context) error`.
     - It reserves the next start time (`max(now, next)`), sets `next = start + interval`, and
@@ -74,7 +74,7 @@ Library trouble is reported honestly" (P2).
     - Every caller selects on `done` and its own `ctx.Done()`; when its context ends first it
       returns `ErrUnavailable`.
     - The key is removed when `fn` returns, so later lookups fetch again.
-- [ ] T005 Write `services/mimir/internal/openlibrary/openlibrary.go` (research R1–R4, R7,
+- [X] T005 Write `services/mimir/internal/openlibrary/openlibrary.go` (research R1–R4, R7,
   contracts/open-library-requests.md).
   - **Constants**: `DefaultBaseURL = "https://openlibrary.org"`, `DefaultTimeout = 3500 *
     time.Millisecond`, `DefaultBudget = 4500 * time.Millisecond`, `maxBody = 1 << 20`,
@@ -124,16 +124,16 @@ Library trouble is reported honestly" (P2).
     []string; Type struct{Key string}; Location string) and `data struct` (Authors
     []struct{Name string}). The `jscmd=details` answer wraps the edition as
     `{"<bibkey>": {"details": {...}}}`; `jscmd=data` is `{"<bibkey>": {...}}`.
-- [ ] T006 [P] Write `services/mimir/internal/openlibrary/languages_test.go`: a table with
+- [X] T006 [P] Write `services/mimir/internal/openlibrary/languages_test.go`: a table with
   `/languages/fre`→fr, `/languages/eng`→en, `/languages/xyz`→"", ""→"" and `fre`→"" (no prefix).
-- [ ] T007 Write `services/mimir/internal/openlibrary/shared_test.go`.
+- [X] T007 Write `services/mimir/internal/openlibrary/shared_test.go`.
   - **gate**, under `testing/synctest`: three waits 1 s apart; a wait whose deadline is before its
     slot returns `ErrUnavailable` at once and doesn't push back the next caller; a cancelled wait
     returns `ErrUnavailable`.
   - **flight**: 100 goroutines with one key give 1 call to `fn`, and all get its result. A caller
     whose context is cancelled returns `ErrUnavailable` while the others still get the result. A
     new call after completion runs `fn` again.
-- [ ] T008 Write `services/mimir/internal/openlibrary/openlibrary_test.go` against an `httptest`
+- [X] T008 Write `services/mimir/internal/openlibrary/openlibrary_test.go` against an `httptest`
   server that records each request's path, query and headers and serves from `testdata/` by
   `bibkeys` and `jscmd`. Use `Client{BaseURL: srv.URL, HTTP: srv.Client()}` with a short gate
   interval for speed: add an unexported `interval time.Duration` override on `Client` for tests.
@@ -142,7 +142,7 @@ Library trouble is reported honestly" (P2).
       `Editions Albert René`, date `2015`, page count 0, language "";
     - cover `https://covers.openlibrary.org/b/id/14569827-M.jpg`;
     - authors `[René Goscinny, Albert Uderzo]` from `data`;
-    - ISBN13 `9782014002003`, ISBN10 `2014002007`;
+    - ISBN13 `9782014002003`, ISBN10 `2014002002`;
     - exactly 2 requests: `details`, then `data`.
   - **Found 9782070612758**: language `fr`, 120 pages, author `Antoine de Saint-Exupéry` from
     `details`, and only 1 request.
@@ -170,7 +170,7 @@ Library trouble is reported honestly" (P2).
   - **Shared fetch**: 100 concurrent `Lookup`s for one code against a slow handler give 1
     `details` request and 100 equal books.
   - Run with `-race`.
-- [ ] T009 Run `nix develop .#ci -c scripts/check` on `openlibrary/1-client`. Nothing calls the
+- [X] T009 Run `nix develop .#ci -c scripts/check` on `openlibrary/1-client`. Nothing calls the
   package yet, and every gate passes.
 
 **Checkpoint**: Open Library can be queried safely; mimir doesn't use it yet.
@@ -289,7 +289,7 @@ and h.
   the end of its 2.5 s budget. The fake Fallback blocks until its context ends. The lookup must
   return within `lookupDeadline` (7.5 s of fake time) with an unavailable error. Assert that
   `time.Since(start) <= 7500*time.Millisecond` inside the bubble.
-- [ ] T021 [US2] Add to `services/mimir/internal/openlibrary/openlibrary_test.go`: with a server
+- [X] T021 [US2] Add to `services/mimir/internal/openlibrary/openlibrary_test.go`: with a server
   that never answers, `Lookup` returns `ErrUnavailable` within `Budget`, using synctest or a
   shortened `Budget`. With a gate already reserved past the deadline, it returns `ErrUnavailable`
   without sending a request.
