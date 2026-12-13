@@ -199,7 +199,7 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
 **Independent Test**: each drill in quickstart §3 makes `scripts/check go-test` or
 `scripts/check openapi-client` fail and name the problem. Reverted, everything passes.
 
-- [ ] T012 [US2] Add `TestHandlerMatchesOpenAPI` to
+- [X] T012 [US2] Add `TestHandlerMatchesOpenAPI` to
   `services/mimir/internal/lookup/openapi_test.go`.
   - **Routing**: build `route := &routers.Route{Spec: doc, Path: "/lookup/{code}", PathItem: …,
     Method: "GET", Operation: …}` from `doc.Paths.Find("/lookup/{code}")`, with no router
@@ -216,7 +216,7 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     `openapi3filter.ValidateResponse` with `Options{IncludeResponseStatus: true,
     MultiError: true}` and the recorded status, header and body. Fail with the validator's
     message, which names the field.
-- [ ] T013 [US2] Add `TestOpenAPICoverage` to the same file, the reverse direction (research R4
+- [X] T013 [US2] Add `TestOpenAPICoverage` to the same file, the reverse direction (research R4
   step 3).
   - Collect the set of statuses declared on the `lookupBook` responses, the `Error.error`
     enum, and the `Book.source` enum.
@@ -224,14 +224,14 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     Share the case table: declare it at package level.
   - Assert that no case produces a status, error code or source the description lacks.
   - On failure, name the missing or extra value.
-- [ ] T014 [US2] Add `TestPlainTextAnswers` to the same file (research R5).
+- [X] T014 [US2] Add `TestPlainTextAnswers` to the same file (research R5).
   - `POST /lookup/9780141036144` → 405, `Content-Type` starting with `text/plain`, and an
     `Allow` header present.
   - `HEAD` → 405.
   - `GET /nope` → 404 with `text/plain`.
   - Assert that `info.description` contains "405" and "text/plain", so the words stay in the
     description.
-- [ ] T015 [US2] Add the `openapi-client` gate to `scripts/check`.
+- [X] T015 [US2] Add the `openapi-client` gate to `scripts/check`.
   - Append `openapi-client` to `GATES`, after `go-test`.
   - Add a function `openapi_client` that works like `nix_fmt`:
     - `before=$(git status --porcelain services/mimir/client | cksum; git diff services/mimir/client | cksum)`;
@@ -244,13 +244,14 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     golangci-lint | govulncheck` pattern in `run_gate`.
   - Run shellcheck. Update the gate list in
     `specs/002-github-ci/contracts/check-command.md` and in CLAUDE.md's gate list.
-- [ ] T016 [US2] Add a step to `.github/workflows/ci.yml`: `name: openapi-client`, with the same
+- [X] T016 [US2] Add a step to `.github/workflows/ci.yml`: `name: openapi-client`, with the same
   `if: ${{ !cancelled() && steps.setup.outcome == 'success' }}` as the other gates, running
   `nix develop .#ci -c scripts/check openapi-client`. Place it after the `go-test` step. Check
   it with actionlint.
-- [ ] T017 [US2] Run `nix develop .#ci -c scripts/check` from a clean tree: every gate,
+- [X] T017 [US2] Run `nix develop .#ci -c scripts/check` from a clean tree: every gate,
   `openapi-client` included, reports `passed`.
-- [ ] T018 [US2] Mismatch drills (quickstart §3; SC-004). Do each on a throwaway local branch
+  - 2026-12-13: all 8 gates passed from a clean tree on `openapi/3-drift`.
+- [X] T018 [US2] Mismatch drills (quickstart §3; SC-004). Do each on a throwaway local branch
   from this layer, run the named gate, record the failure message, and delete the branch:
   - (a) rename `title` to `name` in `bookJSON` → `go-test` fails, naming `title`/`name`;
   - (b) add a property `rating` to `Book` in openapi.yaml only (and to `required`) → `go-test`
@@ -262,6 +263,17 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     `TestOpenAPIValid`;
   - (f) edit an example in openapi.yaml without regenerating → `openapi-client` fails with the
     diff.
+  - 2026-12-13, all six caught (applied in the worktree, gate run, reverted):
+    (a) `go-test` failed: `property "title" is missing`, `property "name" is unsupported`.
+    (b) `go-test` failed: `property "rating" is missing` in the answer, and the 200 example
+    no longer valid.
+    (c) `go-test` failed: `not_supported` not one of the allowed values, and the service
+    produces an undeclared error code.
+    (d) `go-test` failed: `status "422" is in openapi.yaml but the service never produces it`.
+    (e) `go-test` failed in `TestOpenAPIValid`: `unsupported 'type' value "strin"`.
+    (f) Editing a response description passed `openapi-client`, correctly: oapi-codegen doesn't
+    emit response descriptions. Editing a field description (`isbn13`) failed it with the
+    client diff and the "out of date" message.
 - [ ] T019 [US2] Push one of the drills, (a) or (b), as a throwaway pull request based on
   `openapi/3-drift` to show that CI blocks it. Close it and delete its branch afterwards.
 - [ ] T020 [US2] Mark these tasks done in `specs/004-openapi-contract/tasks.md` as each passes.
