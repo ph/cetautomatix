@@ -285,16 +285,18 @@ required gates.
 
 ## Phase 5: Polish and records
 
-- [ ] T021 [P] Second-language check (SC-002, research R8): `nix shell --inputs-from .
+- [X] T021 [P] Second-language check (SC-002, research R8): `nix shell --inputs-from .
   nixpkgs#openapi-generator-cli -c openapi-generator-cli generate -i services/mimir/openapi.yaml
   -g typescript-fetch -o "$(mktemp -d)"`. It must exit 0 with no `ERROR` lines. Record the
   version and the result in the PR.
+  - 2026-12-13: openapi-generator-cli 7.22.0 (nixpkgs from `flake.lock`), `typescript-fetch`: exit 0, 0 `ERROR` lines; generated `apis/DefaultApi.ts`, `models/Book.ts`, `models/ModelError.ts`.
 - [ ] T022 [P] CI cost (SC-005): from the run page of a layer-3 PR, compare the `openapi-client`
   step plus the `go-test` duration with trunk run 49136414043's `go-test`. The difference must be
   ≤ 60 s. Record it in tasks.md.
-- [ ] T023 Check that the service's behaviour is unchanged (FR-011): `git diff trunk --
+- [X] T023 Check that the service's behaviour is unchanged (FR-011): `git diff trunk --
   services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` added. The
   existing handler tests pass unchanged.
+  - 2026-12-13: `git diff --stat trunk -- services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` (+315); every existing mimir test passes unchanged.
 - [ ] T024 Conformance (constitution III): fill the table in the layer-4 PR, covering:
   - US1 scenarios 1–4 and US2 scenarios 1–4;
   - every edge case;
