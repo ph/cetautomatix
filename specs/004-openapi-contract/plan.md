@@ -61,7 +61,7 @@ Research R2 and R4 explain each choice.
 | V. Observability | No logging change. | N/A |
 | Dev environment | `oapi-codegen` added to `gateTools` from stable nixpkgs. The one-off TypeScript check uses `nix shell --inputs-from .` (R8). | Pass |
 | Quality gates | All existing gates, plus `openapi-client`. The generated client is built, vetted, linted and scanned like other code. | Pass |
-| Stacked PRs, worktree | Done in worktree `004-openapi`, as a stack of 3 layers (below). | Pass |
+| Stacked PRs, worktree | Done in worktree `004-openapi`, as a stack of 4 layers (below). | Pass |
 
 Re-check after Phase 1: unchanged, all pass.
 
@@ -106,13 +106,12 @@ in root `internal/` or `cmd/`.
 
 ### Stack layers
 
-1. **`openapi/1-description`**: `openapi.yaml`, `openapi_test.go` (validity, answer conformance,
-   reverse coverage), the kin-openapi dependency, and the prose contract cut down.
-2. **`openapi/2-client`**: `oapi-codegen` in the flake, `services/mimir/client` generated, the
-   generated-client part of the test, the `openapi-client` gate in `scripts/check` and CI, and
-   CLAUDE.md.
-3. **`openapi/3-records`**: quickstart results (the mismatch drills, the TypeScript check, CI
-   timing) and the task marks.
+Refined in tasks.md:
+1. `openapi/1-description`: tool, dependency, `openapi.yaml`, validity test, prose contract trimmed.
+2. `openapi/2-client`: generated client, client test, CLAUDE.md, live check (US1).
+3. `openapi/3-drift`: handler conformance, reverse coverage, plain-text answers, `openapi-client`
+   gate and CI step, mismatch drills (US2).
+4. `openapi/4-records`: TypeScript check, CI timing, conformance table.
 
 ## Complexity Tracking
 
