@@ -21,8 +21,11 @@ import (
 
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
+	"github.com/ph/cetautomatix/services/mimir/internal/guard"
 	"github.com/ph/cetautomatix/services/mimir/internal/lookup"
 	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
+	"github.com/ph/cetautomatix/services/mimir/internal/search"
+	"github.com/ph/cetautomatix/services/mimir/internal/webui"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -97,6 +100,16 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			logger.Warn("close catalog", "error", err.Error())
 		}
 	}()
+	// Searches read through their own handle, so they never wait for or delay a lookup.
+	reader, err := catalog.OpenReadOnly(ctx, c.dbPath)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err := reader.Close(); err != nil {
+			logger.Warn("close catalog reader", "error", err.Error())
+		}
+	}()
 
 	mux := http.NewServeMux()
 	lookup.Register(mux, &lookup.Service{
@@ -104,12 +117,21 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		Fetcher:  &googlebooks.Client{APIKey: c.apiKey},
 		Fallback: &openlibrary.Client{Contact: c.olContact},
 	}, logger)
-	srv := newServer(c.port, mux)
+	search.Register(mux, reader, logger)
+	webui.Register(mux)
+	srv := newServer(c.port, nil)
 
 	ln, err := net.Listen("tcp", srv.Addr)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	// The guard needs the real port (MIMIR_PORT may be 0) to recognise mimir's own address.
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		_ = ln.Close()
+		return fmt.Errorf("listen address: %w", err)
+	}
+	srv.Handler = guard.New(mux, port, logger)
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	contact := "unset" // never the address itself

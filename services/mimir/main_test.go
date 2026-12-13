@@ -111,6 +111,39 @@ func TestRunServesAndStops(t *testing.T) {
 		t.Errorf("status %d, want 400", resp.StatusCode)
 	}
 
+	// The guard (spec 007 FR-009): a browser request from another site is refused, the same
+	// request from a tool is not.
+	cross, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:"+port+"/lookup/12345", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cross.Header.Set("Sec-Fetch-Site", "cross-site")
+	if resp, err := http.DefaultClient.Do(cross); err != nil || resp.StatusCode != http.StatusForbidden {
+		t.Errorf("cross-site request: %v, %v; want 403", resp, err)
+	} else {
+		_ = resp.Body.Close()
+	}
+	if resp, err := http.Get("http://localhost:" + port + "/lookup/12345"); err == nil {
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("localhost request: status %d, want 400", resp.StatusCode)
+		}
+	}
+
+	// The search page (spec 007), through the guard.
+	if resp, err := http.Get("http://127.0.0.1:" + port + "/"); err != nil {
+		t.Errorf("page: %v", err)
+	} else {
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") ||
+			!strings.Contains(resp.Header.Get("Content-Security-Policy"), "default-src 'none'") {
+			t.Errorf("page: %d %q, CSP %q", resp.StatusCode, resp.Header.Get("Content-Type"), resp.Header.Get("Content-Security-Policy"))
+		}
+	}
+
+	// net/http's Shutdown counts a connection that hasn't sent a request as busy for its first
+	// 5 s, which is mimir's whole shutdown limit; the client's pool can hold such a spare one.
+	http.DefaultClient.CloseIdleConnections()
 	cancel()
 	select {
 	case err := <-done:

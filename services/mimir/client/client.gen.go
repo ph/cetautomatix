@@ -27,6 +27,7 @@ const (
 const (
 	InternalError          ErrorError = "internal_error"
 	InvalidCode            ErrorError = "invalid_code"
+	InvalidQuery           ErrorError = "invalid_query"
 	NotFound               ErrorError = "not_found"
 	NotSupported           ErrorError = "not_supported"
 	TemporarilyUnavailable ErrorError = "temporarily_unavailable"
@@ -79,6 +80,33 @@ type Book struct {
 // open_library: just fetched from Open Library.
 type BookSource string
 
+// CatalogBook defines model for CatalogBook.
+type CatalogBook struct {
+	// Authors May be empty, never null.
+	Authors []string `json:"authors"`
+
+	// CoverUrl "" when there is no cover, otherwise an https link.
+	CoverUrl string `json:"cover_url"`
+
+	// Isbn13 The book's ISBN-13.
+	Isbn13 string `json:"isbn13"`
+
+	// LookupCount Successful lookups of this book so far.
+	LookupCount int `json:"lookup_count"`
+
+	// PublishedDate Free text as the source gave it, e.g. 2008 or 2008-05-01; may be "".
+	PublishedDate string `json:"published_date"`
+
+	// Publisher May be "".
+	Publisher string `json:"publisher"`
+
+	// Subtitle May be "".
+	Subtitle string `json:"subtitle"`
+
+	// Title May be "".
+	Title string `json:"title"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Error invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
@@ -88,6 +116,7 @@ type Error struct {
 	// needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
 	// retry later.
 	// internal_error: the service's own fault, e.g. Google Books rejected its key.
+	// invalid_query: the search text is longer than 200 characters or not valid text.
 	Error ErrorError `json:"error"`
 }
 
@@ -98,7 +127,27 @@ type Error struct {
 // needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
 // retry later.
 // internal_error: the service's own fault, e.g. Google Books rejected its key.
+// invalid_query: the search text is longer than 200 characters or not valid text.
 type ErrorError string
+
+// SearchResult defines model for SearchResult.
+type SearchResult struct {
+	// Books The first matches, most recently looked up first, then by ISBN-13.
+	Books []CatalogBook `json:"books"`
+
+	// CatalogSize Books in the catalog.
+	CatalogSize int `json:"catalog_size"`
+
+	// Matches Books matching q; 0 when q is empty.
+	Matches int `json:"matches"`
+}
+
+// SearchCatalogParams defines parameters for SearchCatalog.
+type SearchCatalogParams struct {
+	// Q The search text, at most 200 characters. Empty or only spaces answers the catalog size
+	// and no books.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
 
 // RequestEditorFn  is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -175,10 +224,25 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 type ClientInterface interface {
 	// LookupBook request
 	LookupBook(ctx context.Context, code string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchCatalog request
+	SearchCatalog(ctx context.Context, params *SearchCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 func (c *Client) LookupBook(ctx context.Context, code string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewLookupBookRequest(c.Server, code)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SearchCatalog(ctx context.Context, params *SearchCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchCatalogRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -213,6 +277,55 @@ func NewLookupBookRequest(server string, code string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSearchCatalogRequest generates requests for SearchCatalog
+func NewSearchCatalogRequest(server string, params *SearchCatalogParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/search")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "q", runtime.ParamLocationQuery, *params.Q); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -268,6 +381,9 @@ func WithBaseURL(baseURL string) ClientOption {
 type ClientWithResponsesInterface interface {
 	// LookupBookWithResponse request
 	LookupBookWithResponse(ctx context.Context, code string, reqEditors ...RequestEditorFn) (*LookupBookResponse, error)
+
+	// SearchCatalogWithResponse request
+	SearchCatalogWithResponse(ctx context.Context, params *SearchCatalogParams, reqEditors ...RequestEditorFn) (*SearchCatalogResponse, error)
 }
 
 type LookupBookResponse struct {
@@ -297,6 +413,30 @@ func (r LookupBookResponse) StatusCode() int {
 	return 0
 }
 
+type SearchCatalogResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SearchResult
+	JSON400      *Error
+	JSON503      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchCatalogResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchCatalogResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 // LookupBookWithResponse request returning *LookupBookResponse
 func (c *ClientWithResponses) LookupBookWithResponse(ctx context.Context, code string, reqEditors ...RequestEditorFn) (*LookupBookResponse, error) {
 	rsp, err := c.LookupBook(ctx, code, reqEditors...)
@@ -304,6 +444,15 @@ func (c *ClientWithResponses) LookupBookWithResponse(ctx context.Context, code s
 		return nil, err
 	}
 	return ParseLookupBookResponse(rsp)
+}
+
+// SearchCatalogWithResponse request returning *SearchCatalogResponse
+func (c *ClientWithResponses) SearchCatalogWithResponse(ctx context.Context, params *SearchCatalogParams, reqEditors ...RequestEditorFn) (*SearchCatalogResponse, error) {
+	rsp, err := c.SearchCatalog(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchCatalogResponse(rsp)
 }
 
 // ParseLookupBookResponse parses an HTTP response from a LookupBookWithResponse call
@@ -354,6 +503,46 @@ func ParseLookupBookResponse(rsp *http.Response) (*LookupBookResponse, error) {
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchCatalogResponse parses an HTTP response from a SearchCatalogWithResponse call
+func ParseSearchCatalogResponse(rsp *http.Response) (*SearchCatalogResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchCatalogResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SearchResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error

@@ -1,0 +1,2 @@
+services/mimir/internal/webui/dist/** linguist-generated=true
+services/mimir/web/src/api/schema.d.ts linguist-generated=true

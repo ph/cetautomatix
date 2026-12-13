@@ -114,7 +114,83 @@ func (s *Store) InsertOrIncrement(ctx context.Context, b Book, now time.Time) (B
 	return out, nil
 }
 
-func scan(row *sql.Row) (Book, error) {
+// OpenReadOnly opens a second, read-only handle on a catalog that Open has already created,
+// for searching (spec 007). SQLite refuses every write through it, and in WAL mode its reads
+// never wait for, nor hold up, the lookups that go through Open's single connection
+// (spec 007 FR-007, FR-014).
+func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
+	if path == "" || strings.ContainsAny(path, "?#") {
+		return nil, fmt.Errorf("open catalog: invalid path %q: must be non-empty without ? or #", path)
+	}
+	q := url.Values{}
+	q.Add("_pragma", "query_only(1)")
+	q.Add("_pragma", "busy_timeout(5000)")
+	db, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
+	if err != nil {
+		return nil, fmt.Errorf("open catalog read-only: %w", err)
+	}
+	db.SetMaxOpenConns(2) // two searches at once at most
+	if err := db.PingContext(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("open catalog read-only: %w", err), db.Close())
+	}
+	return &Store{db: db}, nil
+}
+
+// Size returns the number of books in the catalog. It only reads (spec 007 FR-007).
+func (s *Store) Size(ctx context.Context) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM books`).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count books: %w", err)
+	}
+	return n, nil
+}
+
+// Get returns the book with this ISBN-13, and false when the catalog doesn't hold it. Unlike
+// Increment it changes nothing.
+func (s *Store) Get(ctx context.Context, isbn13 string) (Book, bool, error) {
+	b, err := scan(s.db.QueryRowContext(ctx, `SELECT `+columns+` FROM books WHERE isbn13 = ?`, isbn13))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Book{}, false, nil
+	}
+	if err != nil {
+		return Book{}, false, fmt.Errorf("get %s: %w", isbn13, err)
+	}
+	return b, true, nil
+}
+
+// Each calls fn for every book, most recently looked up first and then by ISBN-13, and stops
+// at the first error fn returns. It only reads. fn must not call the Store: the catalog has
+// connection Each holds until it returns (Open has only one).
+func (s *Store) Each(ctx context.Context, fn func(Book) error) error {
+	// julianday, not the text: RFC 3339 with a varying number of fractional digits doesn't
+	// sort as text ("05.5Z" < "05Z").
+	rows, err := s.db.QueryContext(ctx, `SELECT `+columns+` FROM books
+		ORDER BY julianday(last_looked_up) DESC, isbn13 ASC`)
+	if err != nil {
+		return fmt.Errorf("list books: %w", err)
+	}
+	defer func() { _ = rows.Close() }() // read-only; Err below reports what matters
+	for rows.Next() {
+		b, err := scan(rows)
+		if err != nil {
+			return fmt.Errorf("list books: %w", err)
+		}
+		if err := fn(b); err != nil {
+			return err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("list books: %w", err)
+	}
+	return nil
+}
+
+// scanner is what *sql.Row and *sql.Rows have in common.
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func scan(row scanner) (Book, error) {
 	var (
 		b                    Book
 		authors, first, last string

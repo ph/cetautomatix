@@ -2,8 +2,11 @@ package lookup
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -19,6 +22,7 @@ import (
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
 	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
+	"github.com/ph/cetautomatix/services/mimir/internal/search"
 )
 
 // specPath is the API description, relative to this package (spec 004).
@@ -49,7 +53,7 @@ func TestOpenAPIValid(t *testing.T) {
 // constraints, so the service alone validates codes (research R6).
 func TestOpenAPIStrictSchemas(t *testing.T) {
 	doc := loadSpec(t)
-	for _, name := range []string{"Book", "Error"} {
+	for _, name := range []string{"Book", "Error", "SearchResult", "CatalogBook"} {
 		ref := doc.Components.Schemas[name]
 		if ref == nil || ref.Value == nil {
 			t.Fatalf("schema %s missing", name)
@@ -74,7 +78,7 @@ func TestOpenAPIStrictSchemas(t *testing.T) {
 		}
 	}
 
-	op := lookupOperation(t, doc)
+	op := operation(t, doc, "/lookup/{code}")
 	p := op.Parameters.GetByInAndName("path", "code")
 	if p == nil {
 		t.Fatal("parameter code missing")
@@ -86,17 +90,37 @@ func TestOpenAPIStrictSchemas(t *testing.T) {
 	}
 }
 
-func lookupOperation(t *testing.T, doc *openapi3.T) *openapi3.Operation {
+// paths are the described paths; each has only GET.
+var paths = []string{"/lookup/{code}", "/search"}
+
+func operation(t *testing.T, doc *openapi3.T, path string) *openapi3.Operation {
 	t.Helper()
-	item := doc.Paths.Value("/lookup/{code}")
+	item := doc.Paths.Value(path)
 	if item == nil || item.Get == nil {
-		t.Fatal("GET /lookup/{code} missing")
-	}
-	if len(doc.Paths.Map()) != 1 || len(item.Operations()) != 1 {
-		t.Errorf("want exactly one path with one operation, got %d paths, %d operations",
-			len(doc.Paths.Map()), len(item.Operations()))
+		t.Fatalf("GET %s missing", path)
 	}
 	return item.Get
+}
+
+// TestOpenAPIPaths keeps the description to the operations the service has: the page's
+// files are not API and are described in words.
+func TestOpenAPIPaths(t *testing.T) {
+	doc := loadSpec(t)
+	got := slices.Sorted(func(yield func(string) bool) {
+		for p := range doc.Paths.Map() {
+			if !yield(p) {
+				return
+			}
+		}
+	})
+	if !slices.Equal(got, paths) {
+		t.Errorf("paths %v, want %v", got, paths)
+	}
+	for _, p := range paths {
+		if n := len(doc.Paths.Value(p).Operations()); n != 1 {
+			t.Errorf("%s: %d operations, want only GET", p, n)
+		}
+	}
 }
 
 // TestGeneratedClient drives the real handler through the client generated from
@@ -187,6 +211,38 @@ func TestGeneratedClient(t *testing.T) {
 	}
 }
 
+// TestGeneratedClientSearch drives GET /search through the generated client (spec 007).
+func TestGeneratedClientSearch(t *testing.T) {
+	var logs bytes.Buffer
+	mux := http.NewServeMux()
+	search.Register(mux, asterix, slog.New(slog.NewJSONHandler(&logs, nil)))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	c, err := client.NewClientWithResponses(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	q := "Idéfix"
+	r, err := c.SearchCatalogWithResponse(t.Context(), &client.SearchCatalogParams{Q: &q})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.JSON200 == nil || r.JSON200.CatalogSize != 2 || r.JSON200.Matches != 1 || len(r.JSON200.Books) != 1 ||
+		r.JSON200.Books[0].Isbn13 != "9782014002003" || r.JSON200.Books[0].LookupCount != 3 {
+		t.Fatalf("status %d, body %s", r.StatusCode(), r.Body)
+	}
+
+	long := strings.Repeat("a", 201)
+	r, err = c.SearchCatalogWithResponse(t.Context(), &client.SearchCatalogParams{Q: &long})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.JSON400 == nil || r.JSON400.Error != client.InvalidQuery {
+		t.Errorf("long query: status %d, body %s", r.StatusCode(), r.Body)
+	}
+}
+
 // outcomeCase is one answer the service can give, driven through the real routes.
 type outcomeCase struct {
 	name  string
@@ -233,20 +289,114 @@ func (c outcomeCase) answer(t *testing.T) *httptest.ResponseRecorder {
 	return get(t, mux, http.MethodGet, "/lookup/"+c.code)
 }
 
+// searchCatalog is a read-only catalog for /search, its books already in catalog order.
+type searchCatalog struct {
+	books []catalog.Book
+	err   error
+}
+
+func (c *searchCatalog) Size(context.Context) (int, error) { return len(c.books), c.err }
+
+func (c *searchCatalog) Get(_ context.Context, isbn13 string) (catalog.Book, bool, error) {
+	for _, b := range c.books {
+		if b.ISBN13 == isbn13 {
+			return b, true, c.err
+		}
+	}
+	return catalog.Book{}, false, c.err
+}
+
+func (c *searchCatalog) Each(_ context.Context, fn func(catalog.Book) error) error {
+	if c.err != nil {
+		return c.err
+	}
+	for _, b := range c.books {
+		if err := fn(b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// searchCase is one answer of GET /search.
+type searchCase struct {
+	name    string
+	q       string // already URL-encoded
+	catalog *searchCatalog
+}
+
+func manyBooks(n int) *searchCatalog {
+	c := &searchCatalog{}
+	for i := range n {
+		c.books = append(c.books, catalog.Book{ISBN13: fmt.Sprintf("978000000%04d", i), Title: "Astérix",
+			Authors: []string{}, LookupCount: 1})
+	}
+	return c
+}
+
+var asterix = &searchCatalog{books: []catalog.Book{
+	{ISBN13: "9782014002003", ISBN10: "2014002002", Title: "Le meilleur d’Asterix et Obelix - Idéfix",
+		Authors: []string{"René Goscinny", "Albert Uderzo"}, Publisher: "Editions Albert René",
+		PublishedDate: "2015", CoverURL: "https://covers.openlibrary.org/b/id/14569827-M.jpg", LookupCount: 3},
+	{ISBN13: "9780441013593", Title: "Dune", LookupCount: 1}, // nil authors still answer []
+}}
+
+// searchCases covers every outcome of GET /search.
+var searchCases = []searchCase{
+	{name: "empty", q: "", catalog: asterix},
+	{name: "text", q: "id%C3%A9fix+goscinny", catalog: asterix},
+	{name: "isbn", q: "978-2-01-400200-3", catalog: asterix},
+	{name: "no match", q: "zzzz", catalog: asterix},
+	{name: "over 100", q: "asterix", catalog: manyBooks(150)},
+	{name: "200 characters", q: strings.Repeat("a", 200), catalog: asterix},
+	{name: "201 characters", q: strings.Repeat("a", 201), catalog: asterix},
+	{name: "invalid text", q: "%FF", catalog: asterix},
+	{name: "unreadable catalog", q: "dune", catalog: &searchCatalog{err: errors.New("disk I/O error")}},
+}
+
+func (c searchCase) target() string { return "/search?q=" + c.q }
+
+// answer runs one case through a mux holding both routes, as main does.
+func (c searchCase) answer(t *testing.T) *httptest.ResponseRecorder {
+	t.Helper()
+	var logs bytes.Buffer
+	mux := newTestMux(newFakeCatalog(), &fakeFetcher{}, &logs)
+	search.Register(mux, c.catalog, slog.New(slog.NewJSONHandler(&logs, nil)))
+	return get(t, mux, http.MethodGet, c.target())
+}
+
+// answerCase is any answer to check against the description.
+type answerCase struct {
+	name, path, target string
+	pathParams         map[string]string
+	answer             func(*testing.T) *httptest.ResponseRecorder
+}
+
+func allAnswers() []answerCase {
+	var out []answerCase
+	for _, c := range outcomeCases {
+		out = append(out, answerCase{name: "lookup/" + c.name, path: "/lookup/{code}", target: "/lookup/" + c.code,
+			pathParams: map[string]string{"code": c.code}, answer: c.answer})
+	}
+	for _, c := range searchCases {
+		out = append(out, answerCase{name: "search/" + c.name, path: "/search", target: c.target(), answer: c.answer})
+	}
+	return out
+}
+
 // TestHandlerMatchesOpenAPI checks every answer's status, content type and body
-// against the description (spec US2, FR-007).
+// against the description (spec 004 US2, FR-007; spec 007).
 func TestHandlerMatchesOpenAPI(t *testing.T) {
 	doc := loadSpec(t)
-	op := lookupOperation(t, doc)
-	route := &routers.Route{Spec: doc, Path: "/lookup/{code}", PathItem: doc.Paths.Value("/lookup/{code}"),
-		Method: http.MethodGet, Operation: op}
-	for _, c := range outcomeCases {
+	for _, c := range allAnswers() {
 		t.Run(c.name, func(t *testing.T) {
+			route := &routers.Route{Spec: doc, Path: c.path, PathItem: doc.Paths.Value(c.path),
+				Method: http.MethodGet, Operation: operation(t, doc, c.path)}
 			w := c.answer(t)
-			req := httptest.NewRequest(http.MethodGet, "/lookup/"+c.code, nil)
+			req := httptest.NewRequest(http.MethodGet, c.target, nil)
 			in := &openapi3filter.ResponseValidationInput{
 				RequestValidationInput: &openapi3filter.RequestValidationInput{
-					Request: req, PathParams: map[string]string{"code": c.code}, Route: route,
+					Request: req, PathParams: c.pathParams, Route: route,
 				},
 				Status:  w.Code,
 				Header:  w.Header(),
@@ -260,21 +410,23 @@ func TestHandlerMatchesOpenAPI(t *testing.T) {
 	}
 }
 
-// TestOpenAPICoverage is the reverse check: every status, error code and source
+// TestOpenAPICoverage is the reverse check: every status (per path), error code and source
 // the description declares must be produced by the service, and nothing else may be.
 func TestOpenAPICoverage(t *testing.T) {
 	doc := loadSpec(t)
 	declaredStatus := map[string]bool{}
-	for s := range lookupOperation(t, doc).Responses.Map() {
-		declaredStatus[s] = true
+	for _, p := range paths {
+		for s := range operation(t, doc, p).Responses.Map() {
+			declaredStatus[p+" "+s] = true
+		}
 	}
 	declaredError := enumSet(t, doc, "Error", "error")
 	declaredSource := enumSet(t, doc, "Book", "source")
 
 	gotStatus, gotError, gotSource := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	for _, c := range outcomeCases {
+	for _, c := range allAnswers() {
 		w := c.answer(t)
-		gotStatus[strconv.Itoa(w.Code)] = true
+		gotStatus[c.path+" "+strconv.Itoa(w.Code)] = true
 		var body struct {
 			Error  string `json:"error"`
 			Source string `json:"source"`
@@ -326,6 +478,7 @@ func compareSets(t *testing.T, what string, declared, produced map[string]bool) 
 func TestPlainTextAnswers(t *testing.T) {
 	var logs bytes.Buffer
 	mux := newTestMux(newFakeCatalog(), &fakeFetcher{}, &logs)
+	search.Register(mux, asterix, slog.New(slog.NewJSONHandler(&logs, nil)))
 	for _, tc := range []struct {
 		method, path string
 		status       int
@@ -333,6 +486,8 @@ func TestPlainTextAnswers(t *testing.T) {
 		{http.MethodPost, "/lookup/9780141036144", http.StatusMethodNotAllowed},
 		{http.MethodHead, "/lookup/9780141036144", http.StatusMethodNotAllowed},
 		{http.MethodGet, "/nope", http.StatusNotFound},
+		{http.MethodPost, "/search?q=dune", http.StatusMethodNotAllowed},
+		{http.MethodHead, "/search?q=dune", http.StatusMethodNotAllowed},
 	} {
 		w := get(t, mux, tc.method, tc.path)
 		if w.Code != tc.status || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") {

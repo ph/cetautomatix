@@ -58,6 +58,7 @@
           oapi-codegen # Generates services/mimir/client from openapi.yaml (spec 004).
           statix # Nix lint.
           gitMinimal # `scripts/check nix-fmt` diffs the tree.
+          nodejs_24 # The search page in services/mimir/web (spec 007): build, lint, tests.
         ];
       in
       {
