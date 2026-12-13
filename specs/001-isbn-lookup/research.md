@@ -57,8 +57,9 @@
      lookup_count = lookup_count + 1, last_looked_up = excluded.last_looked_up RETURNING …`.
      When two first lookups race, the second insert becomes an increment, so there is one row and
      the count is right (SC-003). The details of the first insert win.
-- SQLite runs in WAL mode with `busy_timeout = 5000` ms, so concurrent writers wait instead of
-  failing with "database is locked".
+- SQLite runs in WAL mode with `busy_timeout = 5000` ms, and the connection pool is limited to
+  one connection, so Go serializes database access and concurrent lookups never fail with
+  "database is locked". For one local user this costs nothing (added during implementation).
 - **Rationale**: no application-level locking, and the database is the single source of truth.
   Concurrent first lookups may each call Google Books once, which the spec allows (SC-006).
 - **Alternatives considered**: an in-process single-flight (saves duplicate Google calls but adds

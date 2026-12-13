@@ -61,14 +61,14 @@ returns 200, `source: google_books`, `lookup_count: 1`, an `https` cover, and th
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Layer 2 (`gh stack add mimir/2-catalog`): tests in `M/internal/catalog/catalog_test.go` against SQLite in `t.TempDir()`: `InsertOrIncrement` of a new book stores every column and returns `lookup_count` 1; `authors` round-trips as a JSON array, "`[]` when none"; missing fields stored as `""`/`0`
+- [X] T009 [P] [US1] Layer 2 (`gh stack add mimir/2-catalog`): tests in `M/internal/catalog/catalog_test.go` against SQLite in `t.TempDir()`: `InsertOrIncrement` of a new book stores every column and returns `lookup_count` 1; `authors` round-trips as a JSON array, "`[]` when none"; missing fields stored as `""`/`0`
 - [ ] T010 [P] [US1] Layer 3 (`gh stack add mimir/3-googlebooks`): tests in `M/internal/googlebooks/googlebooks_test.go` with `httptest.Server`: request is `GET /books/v1/volumes?q=isbn:<isbn13>` with the key in the `X-Goog-Api-Key` header and not in the URL; picks the first item whose `industryIdentifiers` include the ISBN-13 or ISBN-10; maps all fields; `publishedDate` kept as given; cover from `imageLinks.thumbnail`, falling back to `smallThumbnail`, rewritten `http:` → `https:`; no image → empty cover
 - [ ] T011 [P] [US1] Layer 4 (`gh stack add mimir/4-lookup`): tests in `M/internal/lookup/lookup_test.go` with fake catalog and fetcher: an unknown book is fetched, inserted, and answered with `source: google_books`; and in `M/internal/lookup/handler_test.go`: 200 body matches contracts/http-lookup.md field for field, `Content-Type: application/json`
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] Layer 2: add `M/internal/catalog/schema.sql` (embedded) with table `books` exactly as data-model.md: `isbn13 TEXT PRIMARY KEY`, `isbn10`, `title TEXT NOT NULL`, `subtitle`, `authors` (JSON array), `publisher`, `published_date` ("as given by the source"), `page_count INTEGER` ("0 when unknown"), `language`, `cover_url` ("`https` only; empty when none"), `lookup_count INTEGER NOT NULL` ("≥ 1; starts at 1"), `first_seen TEXT NOT NULL`, `last_looked_up TEXT NOT NULL` (UTC RFC 3339)
-- [ ] T013 [US1] Layer 2: implement `Open(ctx, path)` in `M/internal/catalog/catalog.go` (modernc.org/sqlite; WAL; `busy_timeout = 5000`; applies the schema) and `InsertOrIncrement(ctx, Book, now)` as one `INSERT … ON CONFLICT(isbn13) DO UPDATE SET lookup_count = lookup_count + 1, last_looked_up = excluded.last_looked_up RETURNING …` (research R4); add the dependency with `go get modernc.org/sqlite@v1.64` and justify it in the commit message (constitution IV)
+- [X] T012 [US1] Layer 2: add `M/internal/catalog/schema.sql` (embedded) with table `books` exactly as data-model.md: `isbn13 TEXT PRIMARY KEY`, `isbn10`, `title TEXT NOT NULL`, `subtitle`, `authors` (JSON array), `publisher`, `published_date` ("as given by the source"), `page_count INTEGER` ("0 when unknown"), `language`, `cover_url` ("`https` only; empty when none"), `lookup_count INTEGER NOT NULL` ("≥ 1; starts at 1"), `first_seen TEXT NOT NULL`, `last_looked_up TEXT NOT NULL` (UTC RFC 3339)
+- [X] T013 [US1] Layer 2: implement `Open(ctx, path)` in `M/internal/catalog/catalog.go` (modernc.org/sqlite; WAL; `busy_timeout = 5000`; applies the schema) and `InsertOrIncrement(ctx, Book, now)` as one `INSERT … ON CONFLICT(isbn13) DO UPDATE SET lookup_count = lookup_count + 1, last_looked_up = excluded.last_looked_up RETURNING …` (research R4); add the dependency with `go get modernc.org/sqlite@v1.64` and justify it in the commit message (constitution IV)
 - [ ] T014 [US1] Layer 3: implement `Client{BaseURL, APIKey, HTTPClient}` and `Lookup(ctx, isbn13) (catalog.Book, error)` in `M/internal/googlebooks/googlebooks.go` with a 2.5 s timeout (research R3)
 - [ ] T015 [US1] Layer 4: implement the fetch path of the flow in `M/internal/lookup/lookup.go` (`Service` with small `Catalog` and `Fetcher` interfaces; data-model.md flow) and the handler for `GET /lookup/{code}` in `M/internal/lookup/handler.go`, writing one slog line per lookup with `code`, `source`, `outcome`, `status`, `duration_ms` (research R7)
 - [ ] T016 [US1] Layer 4: implement `M/main.go`: env `GOOGLE_BOOKS_API_KEY` (required; refuse to start naming it), `MIMIR_DB` (default `mimir.db`), `MIMIR_PORT` (default `8080`); listen on `127.0.0.1` only (FR-014); slog JSON to stdout; graceful shutdown on SIGINT/SIGTERM; tests in `M/main_test.go` for the missing key and for the listen address being loopback
@@ -86,12 +86,12 @@ Books was called once.
 
 ### Tests for User Story 2
 
-- [ ] T017 [P] [US2] Layer 2: tests in `M/internal/catalog/catalog_test.go`: `Increment` on an existing row adds 1, updates `last_looked_up`, and returns the row; on a missing row it reports not found and changes nothing; 100 goroutines calling `InsertOrIncrement` for one new ISBN leave one row with `lookup_count = 100` (SC-003)
+- [X] T017 [P] [US2] Layer 2: tests in `M/internal/catalog/catalog_test.go`: `Increment` on an existing row adds 1, updates `last_looked_up`, and returns the row; on a missing row it reports not found and changes nothing; 100 goroutines calling `InsertOrIncrement` for one new ISBN leave one row with `lookup_count = 100` (SC-003)
 - [ ] T018 [P] [US2] Layer 4: tests in `M/internal/lookup/lookup_test.go`: a known book is answered with `source: catalog` and the fetcher is not called (FR-004, SC-006); the ISBN-10 and the ISBN-13 of one book hit the same row; a known book is still answered when the fetcher fails (SC-004)
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] Layer 2: implement `Increment(ctx, isbn13, now) (Book, bool, error)` in `M/internal/catalog/catalog.go` as one `UPDATE books SET lookup_count = lookup_count + 1, last_looked_up = ? WHERE isbn13 = ? RETURNING …`
+- [X] T019 [US2] Layer 2: implement `Increment(ctx, isbn13, now) (Book, bool, error)` in `M/internal/catalog/catalog.go` as one `UPDATE books SET lookup_count = lookup_count + 1, last_looked_up = ? WHERE isbn13 = ? RETURNING …`
 - [ ] T020 [US2] Layer 4: put the catalog-first step in front of the fetch in `M/internal/lookup/lookup.go`, per the data-model.md flow
 
 **Checkpoint**: quickstart rows (b), (c), (d), (e) pass.
