@@ -38,3 +38,18 @@ Use a terminal with sixel (foot, xterm `-ti vt340`, Konsole), or Kitty, Ghostty 
 |---|---|---|
 | m | block the cover host (e.g. no network route), scan books | results as fast as without covers; "no cover" after ≤ 5 s |
 | n | under a pseudo-terminal (no picture support): `mimir-cli -covers on` | no covers, no picture sequences, no request to the cover host |
+
+## Results (2026-12-13)
+
+Automated parts, recorded in `tasks.md` (Results):
+
+- §1 gates: all 8 pass on every layer.
+- §3 rows h, i, j, k and §4 row n: checked under a pseudo-terminal with a request-counting cover
+  host. No picture output and no cover requests in each case.
+- §2 rows a and g, partly: under a pseudo-terminal that answers like a sixel, Kitty or WezTerm
+  terminal, a real cover is drawn with that protocol 1.2–1.9 s after its row, and the session
+  ends with the spec 003 summary.
+- Row l: `-covers bogus` exits 2 with usage (`TestMisuse`).
+
+Still open: §2 rows a–g in a real terminal (owner, T012), including SC-001's 20 catalog scans,
+and §4 row m with the network blocked.

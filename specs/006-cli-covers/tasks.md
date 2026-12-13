@@ -214,7 +214,7 @@ request (quickstart rows h–n).
   `-h` contains `-covers MODE` and `auto, on or off`; arguments, piped mode and the plain session
   produce the same output as before (the existing tests pass unchanged), and stdout holds no ESC
   bytes.
-- [ ] T016 [US2] Pseudo-terminal check (quickstart rows h, i, k, n). Start a fake mimir from
+- [X] T016 [US2] Pseudo-terminal check (quickstart rows h, i, k, n). Start a fake mimir from
   `cmd/mimir-cli/internal/mimirtest` whose book's `cover_url` points at a local TCP listener that
   counts connections (any connection counts as a cover request, TLS or not). Drive the built binary
   through Python `pty` at 100×30 in three runs: `-covers on` (the pty reports no picture support),
@@ -228,14 +228,14 @@ request (quickstart rows h–n).
 
 ## Phase 5: Polish and records
 
-- [ ] T017 Run `nix develop .#ci -c scripts/check` on each layer before pushing; CI passes on every
+- [X] T017 Run `nix develop .#ci -c scripts/check` on each layer before pushing; CI passes on every
   PR.
-- [ ] T018 [P] Run `govulncheck ./...`: the code is affected by 0 vulnerabilities, and `go.mod` is
+- [X] T018 [P] Run `govulncheck ./...`: the code is affected by 0 vulnerabilities, and `go.mod` is
   unchanged by this feature (`git diff cli/3-records -- go.mod go.sum` is empty).
-- [ ] T019 Conformance (constitution III): a table in the layer-3 PR covering US1 scenarios 1–5,
+- [X] T019 Conformance (constitution III): a table in the layer-3 PR covering US1 scenarios 1–5,
   US2 1–4, the edge cases, FR-001–FR-010 and SC-001–SC-006, each with evidence (test name,
   quickstart row, owner check).
-- [ ] T020 Record the results in `specs/006-cli-covers/tasks.md` and `quickstart.md` on
+- [X] T020 Record the results in `specs/006-cli-covers/tasks.md` and `quickstart.md` on
   `covers/3-records`.
 - [X] T021 [P] Update `CLAUDE.md`'s mimir-cli bullet: "covers of the latest book in a session on
   terminals with Kitty, iTerm2 or sixel pictures (`-covers auto|on|off`)".
@@ -268,3 +268,53 @@ Polish:       T018                  ‖ T021
   keeps spec 003 behaviour intact.
 - **Layer 3**: real-terminal results from the owner's check, and the conformance table.
 - **MVP**: layers 1 and 2 with `-covers auto`; the owner check (T012) confirms SC-001.
+
+---
+
+## Results (2026-12-13)
+
+- **T001–T005** (`covers/1-fetch`): the `cover` package, 93.8% coverage. The layer passes all 8
+  gates on its own (checked in a temporary worktree). Deviation: `Cache.Len()` was added for the
+  tests. `Shrink` copies into RGBA once and averages raw pixels (first version called `At` per
+  pixel and took 1 s for 1000×1500 under `-race`).
+- **T006–T011, T013–T015, T021** (`covers/2-session`): `tui` coverage 94.4%, `main` 74.1%. All 8
+  gates pass; `go.mod` and `go.sum` are unchanged from `cli/3-records` (no new module).
+  Deviations:
+  - The screen is laid out for covers (rows cut to `width-19`, 13 lines kept) as soon as
+    detection turns covers on, not only once a book is found, so the prompt doesn't jump
+    (spec edge case "Layout").
+  - The model owns its download context (`New` creates it, every quit path cancels it) instead
+    of taking one in `Options`.
+  - The final frame is drawn without the cover area (`done` flag), matching spec 003's final
+    frame.
+- **T016** pseudo-terminal check, built binary at 100×30 against a fake mimir. The script answers
+  Bubble Tea's terminal queries like the terminal under test.
+
+  | Case | Picture sequences | Cover requests | Result |
+  |---|---|---|---|
+  | terminal never answers, no terminal name | 0 | 0 | as spec 003 |
+  | `NO_COLOR=1`, sixel terminal | 0 | 0 | as spec 003 |
+  | `-covers off`, sixel terminal | 0 | 0 | as spec 003 |
+  | output redirected to a file | 0 (0 ESC bytes) | 0 | plain session |
+  | sixel terminal, real Open Library cover | 1 sixel image | 1 | cover drawn |
+  | Kitty (`TERM=xterm-kitty`, answers the Kitty query), real cover | Kitty image | 1 | cover drawn |
+  | never answers, `TERM_PROGRAM=WezTerm` | 1 iTerm2 image | 1 | recognised by name |
+  | sixel terminal, cover host with an untrusted certificate | 0 | 1 | "no cover" |
+
+  Every run exited 0 and printed `scanned 1 · found 1 · failed 0`. Note: Bubble Tea also
+  recognises iTerm2, WezTerm and mintty by `TERM_PROGRAM`/`LC_TERMINAL` without an answer; that
+  is the terminal naming itself, so covers show there (the first harness run inherited this
+  session's `TERM_PROGRAM=WezTerm` and did exactly that).
+- **A cover host that accepts and never answers** (same harness, sixel terminal): the book's row
+  appeared 19 ms after the scan; quitting 1 s later exited at once (0.00 s, download abandoned);
+  waiting 6.5 s showed "no cover" (the 5 s limit), and quitting then took 0.01 s. Exit 0 and the
+  spec 003 summary each time (FR-006, SC-004).
+- **Timing** (same harness, real uncached Open Library cover that redirects to archive.org): the
+  cover was drawn 1.2–1.9 s after its row over 5 runs. SC-001 itself (20 catalog books, Google
+  covers) is the owner's check, T012.
+- **T017**: all 8 gates pass on each layer locally, and CI passed on #161–#164.
+- **T018**: govulncheck: 0 vulnerabilities reached (the two known `golang.org/x/text` advisories
+  are in a module trunk already requires, not reached). `git diff cli/3-records -- go.mod go.sum`
+  is empty.
+- **T012** (owner check in a real picture-capable terminal) is open: it needs your terminal and
+  eyes, quickstart §2 rows a–g.
