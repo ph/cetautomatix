@@ -80,6 +80,9 @@ jobs:
       - name: go-test
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: nix develop .#ci -c scripts/check go-test
+      - name: openapi-client
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check openapi-client
       - name: golangci-lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: nix develop .#ci -c scripts/check golangci-lint

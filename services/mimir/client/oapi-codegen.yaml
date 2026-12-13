@@ -1,0 +1,6 @@
+# Generates client.gen.go from ../openapi.yaml (spec 004). Run: go generate ./services/mimir/client
+package: client
+generate:
+  client: true
+  models: true
+output: client.gen.go

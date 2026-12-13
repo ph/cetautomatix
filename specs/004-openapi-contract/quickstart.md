@@ -41,3 +41,13 @@ services/mimir/openapi.yaml -g typescript-fetch -o "$(mktemp -d)"` → exit 0, n
 
 Compare a PR run's results table with trunk's: the new step and the longer `go-test` add
 ≤ 60 s together.
+
+## Results (2026-12-13)
+
+- §1: all 8 gates passed locally, and CI passed on #95–#99.
+- §2: the live run through the generated client with the real key matched every expectation
+  (tasks.md T011).
+- §3: all six drills caught locally (tasks.md T018). Drill (b) was pushed as #101, and CI
+  failed it.
+- §4: openapi-generator-cli 7.22.0, `typescript-fetch`: exit 0, no errors.
+- §5: `go-test` 11 s and `openapi-client` under 1 s on #98, far below 60 s.

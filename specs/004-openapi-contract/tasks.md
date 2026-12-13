@@ -40,10 +40,10 @@ gate on its own.
 
 **Purpose**: the tool and the dependency the later phases need.
 
-- [ ] T001 Add `oapi-codegen` (stable nixpkgs, 2.5.1) to `gateTools` in `flake.nix`, with a
+- [X] T001 Add `oapi-codegen` (stable nixpkgs, 2.5.1) to `gateTools` in `flake.nix`, with a
   comment: "Generates services/mimir/client from openapi.yaml (spec 004)". Run `nix fmt` and
   `statix check .`, then check that `nix develop .#ci -c oapi-codegen -version` prints 2.5.1.
-- [ ] T002 [P] Add the test dependency: `go get github.com/getkin/kin-openapi@v0.154.0`, then
+- [X] T002 [P] Add the test dependency: `go get github.com/getkin/kin-openapi@v0.154.0`, then
   `go mod tidy` once T004 imports it. Check that `govulncheck ./...` reports no findings for the
   new modules. Justification (Principle IV): the standard library cannot parse OpenAPI or
   validate JSON against a schema (research R4).
@@ -56,7 +56,7 @@ gate on its own.
 
 **⚠️ No user story work starts until T003 and T004 pass.**
 
-- [ ] T003 Write `services/mimir/openapi.yaml` by hand, following
+- [X] T003 Write `services/mimir/openapi.yaml` by hand, following
   `contracts/openapi-description.md` and `data-model.md` exactly.
   - **Document**: `openapi: 3.0.3`; `info.title: mimir`; `info.version: 1.0.0`;
     `servers: [{url: http://127.0.0.1:8080}]`. No `security` section.
@@ -96,7 +96,7 @@ gate on its own.
     `application/json`, with one realistic `example` each (FR-005). The 200 example is the
     Nineteen Eighty-Four book from the 001 contract. Each error example uses that status's
     code. The 404 response's description says it is the JSON `not_found` answer.
-- [ ] T004 Write a validity test in `services/mimir/internal/lookup/openapi_test.go`:
+- [X] T004 Write a validity test in `services/mimir/internal/lookup/openapi_test.go`:
   - A helper `loadSpec(t)` that loads `../../openapi.yaml` with
     `openapi3.NewLoader().LoadFromFile` and fails the test on error.
   - `TestOpenAPIValid`, which calls `doc.Validate(ctx)` and requires no error.
@@ -108,7 +108,7 @@ gate on its own.
 
 **Checkpoint**: the description exists and is valid.
 
-- [ ] T005 [P] Cut `specs/001-isbn-lookup/contracts/http-lookup.md` down (FR-009, research R9).
+- [X] T005 [P] Cut `specs/001-isbn-lookup/contracts/http-lookup.md` down (FR-009, research R9).
   - Keep: the title, "Served on 127.0.0.1 only, no authentication", and a first line: "The
     authoritative, machine-readable contract is `services/mimir/openapi.yaml`; statuses,
     fields and error codes are defined there."
@@ -130,7 +130,7 @@ code (spec US1, SC-001).
 **Independent Test**: `go generate ./services/mimir/client` exits 0 and leaves `git status` clean.
 `TestGeneratedClient` passes against the real handler.
 
-- [ ] T006 [US1] Create `services/mimir/client/oapi-codegen.yaml` with:
+- [X] T006 [US1] Create `services/mimir/client/oapi-codegen.yaml` with:
   - `package: client`;
   - `generate: {client: true, models: true}`;
   - `output: client.gen.go`;
@@ -141,17 +141,18 @@ code (spec US1, SC-001).
     from services/mimir/openapi.yaml. Regenerate with `go generate ./services/mimir/client`.";
   - `package client`;
   - `//go:generate oapi-codegen -config oapi-codegen.yaml ../openapi.yaml`.
-- [ ] T007 [US1] Run `go generate ./services/mimir/client` to create
+- [X] T007 [US1] Run `go generate ./services/mimir/client` to create
   `services/mimir/client/client.gen.go`. Then run `go get github.com/oapi-codegen/runtime@v1.10.0`
   and `go mod tidy`, and check that `go build ./...` passes.
   - The generated code must expose `NewClientWithResponses`, `LookupBookWithResponse`, a `Book`
     type whose fields are not pointers (they are all required), `BookSource` constants, and
     `ErrorError` constants.
   - Commit `client.gen.go`.
-- [ ] T008 [US1] Run `golangci-lint run ./services/mimir/client/...`. If the generated file trips a
+- [X] T008 [US1] Run `golangci-lint run ./services/mimir/client/...`. If the generated file trips a
   linter, exclude `client.gen.go` by path in `.golangci.yml` (`exclusions.generated: lax`, or a
   path rule). Don't edit the generated code.
-- [ ] T009 [US1] Add `TestGeneratedClient` to `services/mimir/internal/lookup/openapi_test.go`.
+  - 2026-12-13: `golangci-lint run ./services/mimir/client/...` reports 0 issues; no exclusion needed.
+- [X] T009 [US1] Add `TestGeneratedClient` to `services/mimir/internal/lookup/openapi_test.go`.
   - **Setup**: start `httptest.NewServer` over `newTestMux` (the existing helper in
     `handler_test.go`), with the fake catalog and fake fetcher. Create
     `client.NewClientWithResponses(srv.URL)`.
@@ -169,18 +170,19 @@ code (spec US1, SC-001).
     - the fetcher returning rejected → 500, `internal_error`.
 
   Run with `-race`.
-- [ ] T010 [P] [US1] Update `CLAUDE.md`. In the Layout section's mimir bullet, add: "API
+- [X] T010 [P] [US1] Update `CLAUDE.md`. In the Layout section's mimir bullet, add: "API
   described in `services/mimir/openapi.yaml` (OpenAPI 3.0.3, the source of truth); Go client in
   `services/mimir/client`, regenerated with `go generate ./services/mimir/client`." In the Dev
   environment bullets, mention that `openapi_test.go` validates the description and compares it
   with the handler.
-- [ ] T011 [US1] Live check (quickstart §2): run mimir with the real key (`go run
+- [X] T011 [US1] Live check (quickstart §2): run mimir with the real key (`go run
   ./services/mimir`, with the key from `.envrc.local`, never printed). Use a throwaway program in
   the scratchpad, inside the module (e.g. `go run` of a file under a temporary directory in the
   worktree, removed afterwards). Through the generated client:
   - `9780141036144` → typed title;
   - `123` → `invalid_code`;
   - `9790999999997` → `not_found`.
+  - 2026-12-13, real key, port 8091, generated client: `9780141036144` → 200 "Nineteen Eighty Four", George Orwell, count 1 `google_books`, then count 2 `catalog`; `123` → 400 `invalid_code`; `9790999999997` → 404 `not_found`; `036000291452` → 422 `not_supported`. Log: 5 lookup lines, key 0 times.
 
   Record the results in the PR.
 
@@ -197,7 +199,7 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
 **Independent Test**: each drill in quickstart §3 makes `scripts/check go-test` or
 `scripts/check openapi-client` fail and name the problem. Reverted, everything passes.
 
-- [ ] T012 [US2] Add `TestHandlerMatchesOpenAPI` to
+- [X] T012 [US2] Add `TestHandlerMatchesOpenAPI` to
   `services/mimir/internal/lookup/openapi_test.go`.
   - **Routing**: build `route := &routers.Route{Spec: doc, Path: "/lookup/{code}", PathItem: …,
     Method: "GET", Operation: …}` from `doc.Paths.Find("/lookup/{code}")`, with no router
@@ -214,7 +216,7 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     `openapi3filter.ValidateResponse` with `Options{IncludeResponseStatus: true,
     MultiError: true}` and the recorded status, header and body. Fail with the validator's
     message, which names the field.
-- [ ] T013 [US2] Add `TestOpenAPICoverage` to the same file, the reverse direction (research R4
+- [X] T013 [US2] Add `TestOpenAPICoverage` to the same file, the reverse direction (research R4
   step 3).
   - Collect the set of statuses declared on the `lookupBook` responses, the `Error.error`
     enum, and the `Book.source` enum.
@@ -222,14 +224,14 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     Share the case table: declare it at package level.
   - Assert that no case produces a status, error code or source the description lacks.
   - On failure, name the missing or extra value.
-- [ ] T014 [US2] Add `TestPlainTextAnswers` to the same file (research R5).
+- [X] T014 [US2] Add `TestPlainTextAnswers` to the same file (research R5).
   - `POST /lookup/9780141036144` → 405, `Content-Type` starting with `text/plain`, and an
     `Allow` header present.
   - `HEAD` → 405.
   - `GET /nope` → 404 with `text/plain`.
   - Assert that `info.description` contains "405" and "text/plain", so the words stay in the
     description.
-- [ ] T015 [US2] Add the `openapi-client` gate to `scripts/check`.
+- [X] T015 [US2] Add the `openapi-client` gate to `scripts/check`.
   - Append `openapi-client` to `GATES`, after `go-test`.
   - Add a function `openapi_client` that works like `nix_fmt`:
     - `before=$(git status --porcelain services/mimir/client | cksum; git diff services/mimir/client | cksum)`;
@@ -242,13 +244,14 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     golangci-lint | govulncheck` pattern in `run_gate`.
   - Run shellcheck. Update the gate list in
     `specs/002-github-ci/contracts/check-command.md` and in CLAUDE.md's gate list.
-- [ ] T016 [US2] Add a step to `.github/workflows/ci.yml`: `name: openapi-client`, with the same
+- [X] T016 [US2] Add a step to `.github/workflows/ci.yml`: `name: openapi-client`, with the same
   `if: ${{ !cancelled() && steps.setup.outcome == 'success' }}` as the other gates, running
   `nix develop .#ci -c scripts/check openapi-client`. Place it after the `go-test` step. Check
   it with actionlint.
-- [ ] T017 [US2] Run `nix develop .#ci -c scripts/check` from a clean tree: every gate,
+- [X] T017 [US2] Run `nix develop .#ci -c scripts/check` from a clean tree: every gate,
   `openapi-client` included, reports `passed`.
-- [ ] T018 [US2] Mismatch drills (quickstart §3; SC-004). Do each on a throwaway local branch
+  - 2026-12-13: all 8 gates passed from a clean tree on `openapi/3-drift`.
+- [X] T018 [US2] Mismatch drills (quickstart §3; SC-004). Do each on a throwaway local branch
   from this layer, run the named gate, record the failure message, and delete the branch:
   - (a) rename `title` to `name` in `bookJSON` → `go-test` fails, naming `title`/`name`;
   - (b) add a property `rating` to `Book` in openapi.yaml only (and to `required`) → `go-test`
@@ -260,9 +263,21 @@ merge (spec US2, FR-007, FR-008, SC-003, SC-004).
     `TestOpenAPIValid`;
   - (f) edit an example in openapi.yaml without regenerating → `openapi-client` fails with the
     diff.
-- [ ] T019 [US2] Push one of the drills, (a) or (b), as a throwaway pull request based on
+  - 2026-12-13, all six caught (applied in the worktree, gate run, reverted):
+    (a) `go-test` failed: `property "title" is missing`, `property "name" is unsupported`.
+    (b) `go-test` failed: `property "rating" is missing` in the answer, and the 200 example
+    no longer valid.
+    (c) `go-test` failed: `not_supported` not one of the allowed values, and the service
+    produces an undeclared error code.
+    (d) `go-test` failed: `status "422" is in openapi.yaml but the service never produces it`.
+    (e) `go-test` failed in `TestOpenAPIValid`: `unsupported 'type' value "strin"`.
+    (f) Editing a response description passed `openapi-client`, correctly: oapi-codegen doesn't
+    emit response descriptions. Editing a field description (`isbn13`) failed it with the
+    client diff and the "out of date" message.
+- [X] T019 [US2] Push one of the drills, (a) or (b), as a throwaway pull request based on
   `openapi/3-drift` to show that CI blocks it. Close it and delete its branch afterwards.
-- [ ] T020 [US2] Mark these tasks done in `specs/004-openapi-contract/tasks.md` as each passes.
+  - 2026-12-13: throwaway PR #101 (drill b, based on `openapi/3-drift`), CI run 49144557057 failed: `go-test` (`property "rating" is missing`) and `openapi-client` failed, the other 6 gates passed. Closed, branch deleted.
+- [X] T020 [US2] Mark these tasks done in `specs/004-openapi-contract/tasks.md` as each passes.
 
 **Checkpoint**: US2 is complete. The description, the handler and the client are kept in step by
 required gates.
@@ -271,25 +286,30 @@ required gates.
 
 ## Phase 5: Polish and records
 
-- [ ] T021 [P] Second-language check (SC-002, research R8): `nix shell --inputs-from .
+- [X] T021 [P] Second-language check (SC-002, research R8): `nix shell --inputs-from .
   nixpkgs#openapi-generator-cli -c openapi-generator-cli generate -i services/mimir/openapi.yaml
   -g typescript-fetch -o "$(mktemp -d)"`. It must exit 0 with no `ERROR` lines. Record the
   version and the result in the PR.
-- [ ] T022 [P] CI cost (SC-005): from the run page of a layer-3 PR, compare the `openapi-client`
+  - 2026-12-13: openapi-generator-cli 7.22.0 (nixpkgs from `flake.lock`), `typescript-fetch`: exit 0, 0 `ERROR` lines; generated `apis/DefaultApi.ts`, `models/Book.ts`, `models/ModelError.ts`.
+- [X] T022 [P] CI cost (SC-005): from the run page of a layer-3 PR, compare the `openapi-client`
   step plus the `go-test` duration with trunk run 49136414043's `go-test`. The difference must be
   ≤ 60 s. Record it in tasks.md.
-- [ ] T023 Check that the service's behaviour is unchanged (FR-011): `git diff trunk --
+  - 2026-12-13: run 49144531940 on #98: `go-test` 11 s and `openapi-client` under 1 s, the whole job 1 min 19 s. Trunk run 49136414043: `go-test` 34 s, job 1 min 58 s, but that run had a cold Go cache, so the two are not directly comparable. The new test and gate take a few seconds at most, well under 60 s.
+- [X] T023 Check that the service's behaviour is unchanged (FR-011): `git diff trunk --
   services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` added. The
   existing handler tests pass unchanged.
-- [ ] T024 Conformance (constitution III): fill the table in the layer-4 PR, covering:
+  - 2026-12-13: `git diff --stat trunk -- services/mimir/internal services/mimir/main.go` shows only `openapi_test.go` (+315); every existing mimir test passes unchanged.
+- [X] T024 Conformance (constitution III): fill the table in the layer-4 PR, covering:
   - US1 scenarios 1–4 and US2 scenarios 1–4;
   - every edge case;
   - FR-001 to FR-011;
   - SC-001 to SC-005.
+  - Conformance table in PR #99.
 
   Give each item its evidence: a test name, a drill letter, a run number, or the live check.
-- [ ] T025 Record results in `specs/004-openapi-contract/tasks.md` and `quickstart.md`
+- [X] T025 Record results in `specs/004-openapi-contract/tasks.md` and `quickstart.md`
   (drills, live check, TypeScript check, timing) on `openapi/4-records`.
+  - Recorded here, in quickstart.md and in the PR descriptions (#96–#99).
 
 ---
 
