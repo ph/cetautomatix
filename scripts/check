@@ -10,7 +10,7 @@
 
 set -u
 
-GATES="go-build go-vet go-test golangci-lint govulncheck nix-fmt statix"
+GATES="go-build go-vet go-test openapi-client golangci-lint govulncheck nix-fmt statix"
 
 usage() {
 	echo "usage: scripts/check [all | gate...]" >&2
@@ -52,12 +52,30 @@ nix_fmt() {
 	fi
 }
 
+# openapi_client fails when regenerating the Go client from the OpenAPI
+# description changes it, or when the generator rejects the description
+# (specs/004-openapi-contract). Like nix_fmt, it compares before and after.
+openapi_client() {
+	dir=services/mimir/client
+	before=$(git status --porcelain -- "$dir"; git diff -- "$dir")
+	before=$(printf '%s' "$before" | cksum)
+	go generate "./$dir" || return 1
+	after=$(git status --porcelain -- "$dir"; git diff -- "$dir")
+	if [ "$(printf '%s' "$after" | cksum)" != "$before" ]; then
+		git status --short -- "$dir"
+		git diff -- "$dir"
+		echo "the generated client is out of date; run 'go generate ./$dir' and commit"
+		return 1
+	fi
+}
+
 # gate_cmd runs the tool behind one gate.
 gate_cmd() {
 	case $1 in
 	go-build) go build ./... ;;
 	go-vet) go vet ./... ;;
 	go-test) go test -race -count=1 ./... ;;
+	openapi-client) openapi_client ;;
 	golangci-lint) golangci-lint run ;;
 	govulncheck) govulncheck ./... ;;
 	nix-fmt) nix_fmt ;;
@@ -70,7 +88,7 @@ run_gate() {
 	gate=$1
 	echo "==> $gate"
 	case $gate in
-	go-* | golangci-lint | govulncheck)
+	go-* | openapi-client | golangci-lint | govulncheck)
 		if ! needs_go; then
 			echo "$gate: not applicable (no go.mod)"
 			summary "$gate" "not applicable"

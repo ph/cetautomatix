@@ -22,7 +22,7 @@ Services:
   - `nix fmt` runs `nixfmt-tree` over the whole repo.
   - `statix check .` and `deadnix .` lint the Nix files.
 - Do not put project or billing IDs, or keys such as `GOOGLE_BOOKS_API_KEY`, in `.envrc`, which is committed. Put them in `.envrc.local`, which `.envrc` loads when it exists and git ignores.
-- To run every quality gate, use `nix develop .#ci -c scripts/check`, or name gates: `scripts/check go-test golangci-lint`. Gates: `go-build`, `go-vet`, `go-test` (with `-race`), `golangci-lint`, `govulncheck`, `nix-fmt`, `statix`. Without a `go.mod` the Go gates report "not applicable". This is the exact command CI runs.
+- To run every quality gate, use `nix develop .#ci -c scripts/check`, or name gates: `scripts/check go-test golangci-lint`. Gates: `go-build`, `go-vet`, `go-test` (with `-race`), `openapi-client` (the generated client in `services/mimir/client` matches `openapi.yaml`), `golangci-lint`, `govulncheck`, `nix-fmt`, `statix`. Without a `go.mod` the Go gates report "not applicable". This is the exact command CI runs.
 
 ## Flake notes
 
