@@ -11,6 +11,7 @@ import (
 
 	"github.com/ph/cetautomatix/services/mimir/internal/barcode"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
+	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 )
 
 // Register adds GET /lookup/{code} to mux (contracts/http-lookup.md).
@@ -46,9 +47,10 @@ func outcome(err error) (name string, status int, code string) {
 		return "invalid", http.StatusBadRequest, "invalid_code"
 	case errors.Is(err, ErrNotSupported):
 		return "not_supported", http.StatusUnprocessableEntity, "not_supported"
-	case errors.Is(err, googlebooks.ErrNotFound):
+	case errors.Is(err, googlebooks.ErrNotFound), errors.Is(err, openlibrary.ErrNotFound):
 		return "not_found", http.StatusNotFound, "not_found"
-	case errors.Is(err, googlebooks.ErrUnavailable), errors.Is(err, ErrUnavailable):
+	case errors.Is(err, googlebooks.ErrUnavailable), errors.Is(err, openlibrary.ErrUnavailable),
+		errors.Is(err, ErrUnavailable):
 		return "temporary_failure", http.StatusServiceUnavailable, "temporarily_unavailable"
 	default: // googlebooks.ErrRejected and anything unexpected
 		return "internal_error", http.StatusInternalServerError, "internal_error"
@@ -80,6 +82,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			attrs = append(attrs, slog.String("source", string(res.Source)))
 		}
 		attrs = append(attrs, slog.String("outcome", name))
+		if res.Fallback != "" {
+			attrs = append(attrs, slog.String("open_library", res.Fallback))
+		}
 		if st >= 500 || st == http.StatusNotFound {
 			attrs = append(attrs, slog.String("reason_detail", err.Error()))
 		}
@@ -87,11 +92,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	} else {
 		status = http.StatusOK
 		name := "catalog_hit"
-		if res.Source == SourceGoogleBooks {
+		if res.Source != SourceCatalog {
 			name = "fetched"
 		}
 		attrs = append(attrs, slog.String("code", res.Book.ISBN13), slog.String("source", string(res.Source)),
 			slog.String("outcome", name))
+		if res.Fallback != "" {
+			attrs = append(attrs, slog.String("open_library", res.Fallback))
+		}
 		b := res.Book
 		authors := b.Authors
 		if authors == nil {

@@ -29,8 +29,38 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.apiKey != "k" || c.dbPath != "mimir.db" || c.port != "8080" {
+	if c.apiKey != "k" || c.dbPath != "mimir.db" || c.port != "8080" || c.olContact != "" {
 		t.Errorf("config %+v", c)
+	}
+}
+
+// TestLoadConfigContact checks MIMIR_OPENLIBRARY_CONTACT (spec 005 FR-013): trimmed when valid,
+// and a bad value stops startup with an error that names the variable but not the value.
+func TestLoadConfigContact(t *testing.T) {
+	for _, tt := range []struct {
+		name, value, want string
+		ok                bool
+	}{
+		{"trimmed", " me@example.org ", "me@example.org", true},
+		{"blank is unset", "  ", "", true},
+		{"parenthesis", "a) b", "", false},
+		{"newline", "me@example.org\nX-Evil: 1", "", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c, err := loadConfig(env(map[string]string{"GOOGLE_BOOKS_API_KEY": "k", "MIMIR_OPENLIBRARY_CONTACT": tt.value}))
+			if tt.ok {
+				if err != nil || c.olContact != tt.want {
+					t.Errorf("contact %q, err %v; want %q", c.olContact, err, tt.want)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("no error")
+			}
+			if !strings.Contains(err.Error(), "MIMIR_OPENLIBRARY_CONTACT") || strings.Contains(err.Error(), strings.TrimSpace(tt.value)) {
+				t.Errorf("error %q must name the variable and not hold the value", err)
+			}
+		})
 	}
 }
 
@@ -57,6 +87,8 @@ func TestRunServesAndStops(t *testing.T) {
 			"GOOGLE_BOOKS_API_KEY": "k",
 			"MIMIR_DB":             filepath.Join(t.TempDir(), "mimir.db"),
 			"MIMIR_PORT":           port,
+			// The address must reach the User-Agent only, never the logs.
+			"MIMIR_OPENLIBRARY_CONTACT": "me@example.org",
 		}), &logs)
 	}()
 
@@ -90,5 +122,8 @@ func TestRunServesAndStops(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), `"msg":"stopped"`) {
 		t.Errorf("logs: %s", logs.String())
+	}
+	if !strings.Contains(logs.String(), `"open_library_contact":"set"`) || strings.Contains(logs.String(), "me@example.org") {
+		t.Errorf("logs must say open_library_contact=set and never hold the address: %s", logs.String())
 	}
 }

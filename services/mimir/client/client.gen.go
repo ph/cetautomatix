@@ -20,6 +20,7 @@ import (
 const (
 	Catalog     BookSource = "catalog"
 	GoogleBooks BookSource = "google_books"
+	OpenLibrary BookSource = "open_library"
 )
 
 // Defines values for ErrorError.
@@ -36,7 +37,7 @@ type Book struct {
 	// Authors May be empty, never null.
 	Authors []string `json:"authors"`
 
-	// CoverUrl "" when there is no cover, otherwise an https link.
+	// CoverUrl "" when there is no cover, otherwise an https link from Google Books or Open Library.
 	CoverUrl string `json:"cover_url"`
 
 	// FirstSeen When the book was first looked up; UTC, RFC 3339.
@@ -57,13 +58,14 @@ type Book struct {
 	// PageCount 0 when unknown.
 	PageCount int `json:"page_count"`
 
-	// PublishedDate Free text as Google Books gives it, e.g. 2008 or 2008-05-01; may be "".
+	// PublishedDate Free text as the source gives it, e.g. 2008 or 2008-05-01; may be "".
 	PublishedDate string `json:"published_date"`
 
 	// Publisher May be "".
 	Publisher string `json:"publisher"`
 
 	// Source catalog: answered from the catalog. google_books: just fetched from Google Books.
+	// open_library: just fetched from Open Library.
 	Source BookSource `json:"source"`
 
 	// Subtitle May be "".
@@ -74,24 +76,27 @@ type Book struct {
 }
 
 // BookSource catalog: answered from the catalog. google_books: just fetched from Google Books.
+// open_library: just fetched from Open Library.
 type BookSource string
 
 // Error defines model for Error.
 type Error struct {
 	// Error invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
 	// not_supported: a valid barcode that isn't a book.
-	// not_found: Google Books has no entry listing this ISBN.
-	// temporarily_unavailable: Google Books or the catalog is unreachable, slow or
-	// rate-limited; retry later.
+	// not_found: neither Google Books nor Open Library has an entry listing this ISBN.
+	// temporarily_unavailable: a book source (Google Books, or Open Library when it was
+	// needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
+	// retry later.
 	// internal_error: the service's own fault, e.g. Google Books rejected its key.
 	Error ErrorError `json:"error"`
 }
 
 // ErrorError invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
 // not_supported: a valid barcode that isn't a book.
-// not_found: Google Books has no entry listing this ISBN.
-// temporarily_unavailable: Google Books or the catalog is unreachable, slow or
-// rate-limited; retry later.
+// not_found: neither Google Books nor Open Library has an entry listing this ISBN.
+// temporarily_unavailable: a book source (Google Books, or Open Library when it was
+// needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
+// retry later.
 // internal_error: the service's own fault, e.g. Google Books rejected its key.
 type ErrorError string
 

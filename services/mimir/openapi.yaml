@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: |
     Looks up a book by scanned barcode or ISBN. Answers from a local catalog, and fetches books
-    it has never seen from Google Books. This file is the authoritative contract (spec 004); the
+    it has never seen from Google Books, or from Open Library when Google Books has no entry. This
+    file is the authoritative contract (spec 004); the
     Go client in services/mimir/client is generated from it.
 
     - No authentication.
@@ -25,8 +26,8 @@ paths:
       operationId: lookupBook
       summary: Look up a book by barcode or ISBN.
       description: |
-        Answers from the catalog when the book is known; otherwise fetches it from Google Books,
-        stores it, and answers. Each successful call adds one to the book's lookup count.
+        Answers from the catalog when the book is known; otherwise fetches it from Google Books or,
+        when Google Books has no entry, from Open Library, stores it, and answers. Each successful call adds one to the book's lookup count.
         Failures store and count nothing.
       parameters:
         - name: code
@@ -68,7 +69,7 @@ paths:
               example:
                 error: invalid_code
         "404":
-          description: "The JSON not_found answer: Google Books has no entry listing this ISBN."
+          description: "The JSON not_found answer: neither Google Books nor Open Library has an entry listing this ISBN."
           content:
             application/json:
               schema:
@@ -92,7 +93,9 @@ paths:
               example:
                 error: internal_error
         "503":
-          description: Google Books or the catalog is unreachable, slow or rate-limited; retry later.
+          description: |
+            A book source (Google Books, or Open Library when it was needed) or the catalog is
+            unreachable, slow, rate-limited or gave an unusable answer; retry later.
           content:
             application/json:
               schema:
@@ -141,7 +144,7 @@ components:
           description: May be "".
         published_date:
           type: string
-          description: Free text as Google Books gives it, e.g. 2008 or 2008-05-01; may be "".
+          description: Free text as the source gives it, e.g. 2008 or 2008-05-01; may be "".
         page_count:
           type: integer
           minimum: 0
@@ -151,7 +154,7 @@ components:
           description: Language code such as en; may be "".
         cover_url:
           type: string
-          description: '"" when there is no cover, otherwise an https link.'
+          description: '"" when there is no cover, otherwise an https link from Google Books or Open Library.'
         lookup_count:
           type: integer
           minimum: 1
@@ -162,9 +165,10 @@ components:
           description: When the book was first looked up; UTC, RFC 3339.
         source:
           type: string
-          enum: [catalog, google_books]
+          enum: [catalog, google_books, open_library]
           description: |
             catalog: answered from the catalog. google_books: just fetched from Google Books.
+            open_library: just fetched from Open Library.
     Error:
       type: object
       additionalProperties: false
@@ -182,7 +186,8 @@ components:
           description: |
             invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
             not_supported: a valid barcode that isn't a book.
-            not_found: Google Books has no entry listing this ISBN.
-            temporarily_unavailable: Google Books or the catalog is unreachable, slow or
-            rate-limited; retry later.
+            not_found: neither Google Books nor Open Library has an entry listing this ISBN.
+            temporarily_unavailable: a book source (Google Books, or Open Library when it was
+            needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
+            retry later.
             internal_error: the service's own fault, e.g. Google Books rejected its key.
