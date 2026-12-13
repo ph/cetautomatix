@@ -100,10 +100,12 @@ weekly.
 ## Phase 6: Polish & enforcement
 
 - [X] T016 Run T008's workflow lint again over both files and `nix develop .#ci -c scripts/check` over the whole tree; all pass.
-- [ ] T017 SC-002 and SC-007: after a `trunk` run has saved the caches, re-run a pull request's `ci` 5 times; record the median time to result (≤ 10 min) and the billed minutes per run (≤ 10) from the run's usage page; record one cold-cache run (≤ 20 min). If a target is missed, report it to the owner with the numbers before changing anything.
+- [X] T017 SC-002 and SC-007: after a `trunk` run has saved the caches, re-run a pull request's `ci` 5 times; record the median time to result (≤ 10 min) and the billed minutes per run (≤ 10) from the run's usage page; record one cold-cache run (≤ 20 min). If a target is missed, report it to the owner with the numbers before changing anything.
+  - 2026-12-13: warm caches, PR #68 run 49136705710, five attempts: 53, 53, 51, 58, 40 s (median 53 s, target 10 min). Slowest cold run so far 2 min 7 s (PR #57, Go cache cold; target 20 min). One job under a minute per run, so 1 billed minute (target 10); the timing API reported 0 billable ms (included minutes).
 - [X] T018 With the owner's explicit go-ahead, after layer 3 has merged into `trunk`: create the ruleset from `contracts/github-checks.md` — `gh api -X POST repos/ph/cetautomatix/rulesets` with name `trunk: require ci`, target branch `trunk`, enforcement `active`, rule `required_status_checks` with context `ci` and `strict_required_status_checks_policy: false`, no bypass actors. If GitHub refuses because of the plan, stop and ask the owner (research R8). Read it back with `gh api repos/ph/cetautomatix/rulesets` and confirm a failing pull request into `trunk` shows merging blocked (SC-005).
   - 2026-12-13: ruleset 29419230 `trunk: require ci`, active, requires `ci`, not strict, no bypass. Throwaway PRs #66 and #67 into `trunk` showed merging BLOCKED while `ci` failed.
-- [ ] T019 Conformance: check every acceptance scenario, edge case, FR-001–FR-020 and SC-001–SC-007 against the result, one by one, and put the table in the pull request descriptions (constitution III).
+- [X] T019 Conformance: check every acceptance scenario, edge case, FR-001–FR-020 and SC-001–SC-007 against the result, one by one, and put the table in the pull request descriptions (constitution III).
+  - 2026-12-13: conformance table in PR #68; per-layer tables in #52 and #53.
 
 ---
 
