@@ -124,7 +124,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
 
 ### Search request (layer 2)
 
-- [ ] T006 [P] [US1] Add read-only methods to `services/mimir/internal/catalog/catalog.go`.
+- [X] T006 [P] [US1] Add read-only methods to `services/mimir/internal/catalog/catalog.go`.
   - `func (s *Store) Size(ctx) (int, error)`: `SELECT COUNT(*) FROM books`.
   - `func (s *Store) Get(ctx, isbn13 string) (Book, bool, error)`: `SELECT … WHERE isbn13 = ?`,
     reusing `scan`.
@@ -133,7 +133,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
   - Only `SELECT` statements, with no transaction that writes.
   - Tests in `services/mimir/internal/catalog/catalog_test.go`: counts, a missing ISBN gives
     `ok=false`, order, stopping early.
-- [ ] T007 [P] [US1] Write `services/mimir/internal/search/normalise.go` (data-model
+- [X] T007 [P] [US1] Write `services/mimir/internal/search/normalise.go` (data-model
   "Normalised text").
   - `func normalise(s string) string`, steps in this order:
     1. NFD, then remove `unicode.Mn`, using `golang.org/x/text/unicode/norm`, `.../runes` and
@@ -152,7 +152,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     - `  a \t b ` → `a b`;
     - `Ærø` keeps `æ` and `ø` (they have no decomposition);
     - an empty string.
-- [ ] T008 [US1] Write `services/mimir/internal/search/search.go` (research R3, R4, R5).
+- [X] T008 [US1] Write `services/mimir/internal/search/search.go` (research R3, R4, R5).
   - `type Catalog interface { Size(ctx) (int, error); Get(ctx, string) (catalog.Book, bool,
     error); Each(ctx, func(catalog.Book) error) error }`.
   - `const MaxQuery = 200`, `const MaxBooks = 100`.
@@ -167,7 +167,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
       `recordText` contains every word, counts them, and appends while `len < MaxBooks`. Then
       `Size`.
     - Catalog errors are returned wrapped with `ErrUnavailable`.
-- [ ] T009 [US1] Write `services/mimir/internal/search/handler.go`:
+- [X] T009 [US1] Write `services/mimir/internal/search/handler.go`:
   `func Register(mux *http.ServeMux, c Catalog, logger *slog.Logger)` registers
   `GET /search`.
   - **Answers**:
@@ -184,7 +184,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     `reason_detail` on 503 (`Warn`/`Error` levels as in the lookup handler). It never includes
     `q`, `r.URL.RawQuery` or `RequestURI` (FR-012).
   - Register it in `services/mimir/main.go` with the same `store`.
-- [ ] T010 [US1] Update `services/mimir/openapi.yaml` exactly as contracts/search-api.md says:
+- [X] T010 [US1] Update `services/mimir/openapi.yaml` exactly as contracts/search-api.md says:
   - path `/search` with operationId `searchCatalog`, parameter `q`, and responses 200/400/503;
   - schemas `SearchResult` and `CatalogBook`, both `additionalProperties: false` with every
     field required;
@@ -193,7 +193,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
 
   Then run `go generate ./services/mimir/client` and commit the regenerated
   `services/mimir/client/client.gen.go`.
-- [ ] T011 [US1] Update `services/mimir/internal/lookup/openapi_test.go` for two operations.
+- [X] T011 [US1] Update `services/mimir/internal/lookup/openapi_test.go` for two operations.
   - Replace `lookupOperation`'s "exactly one path" check with `operation(t, doc, path)`, and
     assert the paths are exactly `/lookup/{code}` and `/search`.
   - Extend `TestHandlerMatchesOpenAPI` and `TestOpenAPICoverage` with `/search` cases driven
@@ -208,7 +208,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
   - Coverage then requires statuses 200, 400 and 503 on `/search`, and `invalid_query` in the
     produced error codes.
   - `TestGeneratedClient` gains a `SearchCatalogWithResponse` call that decodes `JSON200`.
-- [ ] T012 [US1] Write `services/mimir/internal/search/search_test.go`.
+- [X] T012 [US1] Write `services/mimir/internal/search/search_test.go`.
   - **SC-002**, a fixed catalog of about 12 books including:
     - the Astérix album (`Le meilleur d’Asterix et Obelix - Idéfix`, René Goscinny, Albert
       Uderzo, Editions Albert René, 9782014002003/2014002002);
@@ -233,13 +233,13 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     2. hash every row: `SELECT *` ordered by isbn13, concatenated, SHA-256;
     3. run 200 searches of every mode through the handler;
     4. hash again; the two hashes must be equal.
-- [ ] T013 [US1] Write `services/mimir/internal/search/handler_test.go`.
+- [X] T013 [US1] Write `services/mimir/internal/search/handler_test.go`.
   - Answer shapes and headers for the 200, 400 and 503 cases.
   - The log has exactly one `search` line per request, with `mode`, `outcome`, `matches`,
     `status` and `duration_ms`.
   - FR-012: search for `SECRETMARKER` and confirm the string appears in no log line, including
     one that goes through `guard.New`, `lookup.Register` and `search.Register` together.
-- [ ] T014 [US1] Add `services/mimir/internal/search/load_test.go`.
+- [X] T014 [US1] Add `services/mimir/internal/search/load_test.go`.
   - **SC-009**: a real catalog with 10,000 generated records. One goroutine runs 10 searches a
     second for 5 s, of mixed modes. Meanwhile 50 lookups of new ISBNs run through
     `lookup.Service` with a fake fetcher, alongside 50 catalog hits. Every lookup succeeds, and

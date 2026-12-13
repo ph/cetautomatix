@@ -4,16 +4,17 @@ info:
   version: 1.0.0
   description: |
     Looks up a book by scanned barcode or ISBN. Answers from a local catalog, and fetches books
-    it has never seen from Google Books, or from Open Library when Google Books has no entry. This
+    it has never seen from Google Books, or from Open Library when Google Books has no entry.
+    Also searches the catalog, read-only, at /search (spec 007). This
     file is the authoritative contract (spec 004); the
     Go client in services/mimir/client is generated from it.
 
     - No authentication.
     - Listens on 127.0.0.1 only. The port comes from MIMIR_PORT and defaults to 8080.
-    - Every successful lookup adds one to the book's lookup count.
+    - Every successful lookup adds one to the book's lookup count. Searching changes nothing.
     - Any method other than GET gets 405 with a short text/plain body that clients must not
       parse.
-    - Any path other than /lookup/{code} gets 404 with a short text/plain body that clients must
+    - Any path other than /lookup/{code} and /search gets 404 with a short text/plain body that clients must
       not parse. On /lookup/{code}, 404 is always the JSON not_found answer.
     - Every request is refused with 403 and a short text/plain body that clients must not
       parse when its Host isn't localhost, 127.0.0.1 or [::1] with mimir's port, or when a
@@ -106,8 +107,126 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: temporarily_unavailable
+  /search:
+    description: |
+      Only GET is defined. Any other method gets 405 with a text/plain body that clients must
+      not parse.
+    get:
+      operationId: searchCatalog
+      summary: Search the catalog by words or ISBN.
+      description: |
+        Read-only: never changes a book or a count. Every word of q must appear, ignoring case and
+        accents, in the book's title, subtitle, authors, publisher, ISBN-13 or ISBN-10. When the
+        whole of q, without spaces and hyphens, is a valid ISBN, the answer is that one book.
+        Books come most recently looked up first, then by ISBN-13, at most 100.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: |
+            The search text, at most 200 characters. Empty or only spaces answers the catalog size
+            and no books.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The matching books.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+              example:
+                catalog_size: 412
+                matches: 1
+                books:
+                  - isbn13: "9782014002003"
+                    title: Le meilleur d’Asterix et Obelix - Idéfix
+                    subtitle: ""
+                    authors: [René Goscinny, Albert Uderzo]
+                    publisher: Editions Albert René
+                    published_date: "2015"
+                    cover_url: https://covers.openlibrary.org/b/id/14569827-M.jpg
+                    lookup_count: 3
+        "400":
+          description: q is longer than 200 characters or not valid text.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "503":
+          description: The catalog can't be read; retry later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: temporarily_unavailable
 components:
   schemas:
+    SearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - catalog_size
+        - matches
+        - books
+      properties:
+        catalog_size:
+          type: integer
+          minimum: 0
+          description: Books in the catalog.
+        matches:
+          type: integer
+          minimum: 0
+          description: Books matching q; 0 when q is empty.
+        books:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/CatalogBook"
+          description: The first matches, most recently looked up first, then by ISBN-13.
+    CatalogBook:
+      type: object
+      additionalProperties: false
+      required:
+        - isbn13
+        - title
+        - subtitle
+        - authors
+        - publisher
+        - published_date
+        - cover_url
+        - lookup_count
+      properties:
+        isbn13:
+          type: string
+          description: The book's ISBN-13.
+        title:
+          type: string
+          description: May be "".
+        subtitle:
+          type: string
+          description: May be "".
+        authors:
+          type: array
+          items:
+            type: string
+          description: May be empty, never null.
+        publisher:
+          type: string
+          description: May be "".
+        published_date:
+          type: string
+          description: Free text as the source gave it, e.g. 2008 or 2008-05-01; may be "".
+        cover_url:
+          type: string
+          description: '"" when there is no cover, otherwise an https link.'
+        lookup_count:
+          type: integer
+          minimum: 1
+          description: Successful lookups of this book so far.
     Book:
       type: object
       additionalProperties: false
@@ -187,6 +306,7 @@ components:
             - not_found
             - temporarily_unavailable
             - internal_error
+            - invalid_query
           description: |
             invalid_code: not a valid barcode or ISBN, or longer than 32 bytes.
             not_supported: a valid barcode that isn't a book.
@@ -195,3 +315,4 @@ components:
             needed) or the catalog is unreachable, slow, rate-limited or gave an unusable answer;
             retry later.
             internal_error: the service's own fault, e.g. Google Books rejected its key.
+            invalid_query: the search text is longer than 200 characters or not valid text.

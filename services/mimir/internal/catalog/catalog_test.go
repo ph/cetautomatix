@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"reflect"
 	"sync"
@@ -151,6 +152,126 @@ func TestIncrement(t *testing.T) {
 			t.Errorf("count = %d, want 1: the failed increment must not create a row", got.LookupCount)
 		}
 	})
+}
+
+func TestSize(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	for i, want := range []int{0, 1, 1} {
+		if i > 0 {
+			if _, err := s.InsertOrIncrement(ctx, orwell(), t0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n, err := s.Size(ctx); err != nil || n != want {
+			t.Errorf("after %d inserts: Size = %d, %v; want %d", i, n, err, want)
+		}
+	}
+}
+
+func TestGet(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	if _, ok, err := s.Get(ctx, "9780141036144"); ok || err != nil {
+		t.Fatalf("empty catalog: ok %v, err %v", ok, err)
+	}
+	stored, err := s.InsertOrIncrement(ctx, orwell(), t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // reading twice changes nothing
+		got, ok, err := s.Get(ctx, "9780141036144")
+		if !ok || err != nil || !reflect.DeepEqual(got, stored) {
+			t.Fatalf("Get = %+v, %v, %v; want %+v", got, ok, err, stored)
+		}
+	}
+}
+
+func TestEach(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	add := func(isbn string, at time.Time) {
+		t.Helper()
+		b := orwell()
+		b.ISBN13 = isbn
+		if _, err := s.InsertOrIncrement(ctx, b, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	half := t0.Add(500 * time.Millisecond) // stored as "…05.5Z", which sorts before "…05Z" as text
+	add("9780000000002", t0)
+	add("9780000000003", half)
+	add("9780000000001", t1)
+	add("9780000000004", half) // same time as …003: ISBN-13 breaks the tie
+
+	var got []string
+	if err := s.Each(ctx, func(b Book) error { got = append(got, b.ISBN13); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"9780000000001", "9780000000003", "9780000000004", "9780000000002"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("order %v, want %v", got, want)
+	}
+
+	stop := errors.New("stop")
+	n := 0
+	err := s.Each(ctx, func(Book) error { n++; return stop })
+	if !errors.Is(err, stop) || n != 1 {
+		t.Errorf("stopping: err %v after %d calls; want stop after 1", err, n)
+	}
+	if size, err := s.Size(ctx); err != nil || size != 4 {
+		t.Errorf("after Each: Size %d, %v", size, err) // the connection was given back
+	}
+}
+
+func TestOpenReadOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mimir.db")
+	ctx := context.Background()
+	w, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = w.Close() }()
+	stored, err := w.InsertOrIncrement(ctx, orwell(), t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := OpenReadOnly(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = r.Close() }()
+
+	if got, ok, err := r.Get(ctx, stored.ISBN13); !ok || err != nil || !reflect.DeepEqual(got, stored) {
+		t.Errorf("Get = %+v, %v, %v", got, ok, err)
+	}
+	if _, err := r.InsertOrIncrement(ctx, orwell(), t1); err == nil {
+		t.Error("InsertOrIncrement through the read-only handle succeeded")
+	}
+	if _, _, err := r.Increment(ctx, stored.ISBN13, t1); err == nil {
+		t.Error("Increment through the read-only handle succeeded")
+	}
+
+	// A read in progress doesn't hold up a write on the other handle.
+	done := make(chan error, 1)
+	err = r.Each(ctx, func(Book) error {
+		go func() { _, err := w.InsertOrIncrement(ctx, orwell(), t1); done <- err }()
+		select {
+		case err := <-done:
+			return err
+		case <-time.After(2 * time.Second):
+			return errors.New("write waited for the read")
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _, _ := w.Get(ctx, stored.ISBN13); b.LookupCount != 2 {
+		t.Errorf("lookup count %d, want 2", b.LookupCount)
+	}
+	if _, err := OpenReadOnly(ctx, "bad?path"); err == nil {
+		t.Error("ambiguous path accepted")
+	}
 }
 
 func TestOpenTwiceKeepsData(t *testing.T) {

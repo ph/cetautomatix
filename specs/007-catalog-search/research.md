@@ -118,6 +118,15 @@ were tried in this repository on 2026-12-13.
   `InsertOrIncrement`.
 - **Rationale**: the compiler enforces the read-only rule. A test hashes every row before and
   after a burst of searches and requires them to be identical (SC-003).
+- **Amended during implementation (T014)**: searches read through a second handle,
+  `catalog.OpenReadOnly`, opened with SQLite's `query_only` pragma, rather than through the
+  lookup handle. The catalog's lookup handle has one connection, and a text search over 10,000
+  books held it for about 90 ms. At 10 searches a second, lookups queued behind searches, and
+  catalog hits took 1.3–1.7 s under the race detector (FR-014, SC-009). With its own handle in
+  WAL mode, a search never waits for a lookup and never delays one: the slowest catalog hit in
+  the load test is now under 5 ms. SQLite also refuses any write through that handle, so
+  FR-007 holds at the database as well as in the type system. Plain-ASCII text also skips the
+  Unicode folding, which halved the search time to about 45 ms.
 
 ## R6. Refusing cross-site requests (FR-009, SC-004)
 
