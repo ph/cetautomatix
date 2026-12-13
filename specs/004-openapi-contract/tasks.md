@@ -40,10 +40,10 @@ gate on its own.
 
 **Purpose**: the tool and the dependency the later phases need.
 
-- [ ] T001 Add `oapi-codegen` (stable nixpkgs, 2.5.1) to `gateTools` in `flake.nix`, with a
+- [X] T001 Add `oapi-codegen` (stable nixpkgs, 2.5.1) to `gateTools` in `flake.nix`, with a
   comment: "Generates services/mimir/client from openapi.yaml (spec 004)". Run `nix fmt` and
   `statix check .`, then check that `nix develop .#ci -c oapi-codegen -version` prints 2.5.1.
-- [ ] T002 [P] Add the test dependency: `go get github.com/getkin/kin-openapi@v0.154.0`, then
+- [X] T002 [P] Add the test dependency: `go get github.com/getkin/kin-openapi@v0.154.0`, then
   `go mod tidy` once T004 imports it. Check that `govulncheck ./...` reports no findings for the
   new modules. Justification (Principle IV): the standard library cannot parse OpenAPI or
   validate JSON against a schema (research R4).
@@ -56,7 +56,7 @@ gate on its own.
 
 **⚠️ No user story work starts until T003 and T004 pass.**
 
-- [ ] T003 Write `services/mimir/openapi.yaml` by hand, following
+- [X] T003 Write `services/mimir/openapi.yaml` by hand, following
   `contracts/openapi-description.md` and `data-model.md` exactly.
   - **Document**: `openapi: 3.0.3`; `info.title: mimir`; `info.version: 1.0.0`;
     `servers: [{url: http://127.0.0.1:8080}]`. No `security` section.
@@ -96,7 +96,7 @@ gate on its own.
     `application/json`, with one realistic `example` each (FR-005). The 200 example is the
     Nineteen Eighty-Four book from the 001 contract. Each error example uses that status's
     code. The 404 response's description says it is the JSON `not_found` answer.
-- [ ] T004 Write a validity test in `services/mimir/internal/lookup/openapi_test.go`:
+- [X] T004 Write a validity test in `services/mimir/internal/lookup/openapi_test.go`:
   - A helper `loadSpec(t)` that loads `../../openapi.yaml` with
     `openapi3.NewLoader().LoadFromFile` and fails the test on error.
   - `TestOpenAPIValid`, which calls `doc.Validate(ctx)` and requires no error.
@@ -108,7 +108,7 @@ gate on its own.
 
 **Checkpoint**: the description exists and is valid.
 
-- [ ] T005 [P] Cut `specs/001-isbn-lookup/contracts/http-lookup.md` down (FR-009, research R9).
+- [X] T005 [P] Cut `specs/001-isbn-lookup/contracts/http-lookup.md` down (FR-009, research R9).
   - Keep: the title, "Served on 127.0.0.1 only, no authentication", and a first line: "The
     authoritative, machine-readable contract is `services/mimir/openapi.yaml`; statuses,
     fields and error codes are defined there."
