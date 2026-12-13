@@ -130,7 +130,7 @@ code (spec US1, SC-001).
 **Independent Test**: `go generate ./services/mimir/client` exits 0 and leaves `git status` clean.
 `TestGeneratedClient` passes against the real handler.
 
-- [ ] T006 [US1] Create `services/mimir/client/oapi-codegen.yaml` with:
+- [X] T006 [US1] Create `services/mimir/client/oapi-codegen.yaml` with:
   - `package: client`;
   - `generate: {client: true, models: true}`;
   - `output: client.gen.go`;
@@ -141,17 +141,18 @@ code (spec US1, SC-001).
     from services/mimir/openapi.yaml. Regenerate with `go generate ./services/mimir/client`.";
   - `package client`;
   - `//go:generate oapi-codegen -config oapi-codegen.yaml ../openapi.yaml`.
-- [ ] T007 [US1] Run `go generate ./services/mimir/client` to create
+- [X] T007 [US1] Run `go generate ./services/mimir/client` to create
   `services/mimir/client/client.gen.go`. Then run `go get github.com/oapi-codegen/runtime@v1.10.0`
   and `go mod tidy`, and check that `go build ./...` passes.
   - The generated code must expose `NewClientWithResponses`, `LookupBookWithResponse`, a `Book`
     type whose fields are not pointers (they are all required), `BookSource` constants, and
     `ErrorError` constants.
   - Commit `client.gen.go`.
-- [ ] T008 [US1] Run `golangci-lint run ./services/mimir/client/...`. If the generated file trips a
+- [X] T008 [US1] Run `golangci-lint run ./services/mimir/client/...`. If the generated file trips a
   linter, exclude `client.gen.go` by path in `.golangci.yml` (`exclusions.generated: lax`, or a
   path rule). Don't edit the generated code.
-- [ ] T009 [US1] Add `TestGeneratedClient` to `services/mimir/internal/lookup/openapi_test.go`.
+  - 2026-12-13: `golangci-lint run ./services/mimir/client/...` reports 0 issues; no exclusion needed.
+- [X] T009 [US1] Add `TestGeneratedClient` to `services/mimir/internal/lookup/openapi_test.go`.
   - **Setup**: start `httptest.NewServer` over `newTestMux` (the existing helper in
     `handler_test.go`), with the fake catalog and fake fetcher. Create
     `client.NewClientWithResponses(srv.URL)`.
@@ -169,18 +170,19 @@ code (spec US1, SC-001).
     - the fetcher returning rejected → 500, `internal_error`.
 
   Run with `-race`.
-- [ ] T010 [P] [US1] Update `CLAUDE.md`. In the Layout section's mimir bullet, add: "API
+- [X] T010 [P] [US1] Update `CLAUDE.md`. In the Layout section's mimir bullet, add: "API
   described in `services/mimir/openapi.yaml` (OpenAPI 3.0.3, the source of truth); Go client in
   `services/mimir/client`, regenerated with `go generate ./services/mimir/client`." In the Dev
   environment bullets, mention that `openapi_test.go` validates the description and compares it
   with the handler.
-- [ ] T011 [US1] Live check (quickstart §2): run mimir with the real key (`go run
+- [X] T011 [US1] Live check (quickstart §2): run mimir with the real key (`go run
   ./services/mimir`, with the key from `.envrc.local`, never printed). Use a throwaway program in
   the scratchpad, inside the module (e.g. `go run` of a file under a temporary directory in the
   worktree, removed afterwards). Through the generated client:
   - `9780141036144` → typed title;
   - `123` → `invalid_code`;
   - `9790999999997` → `not_found`.
+  - 2026-12-13, real key, port 8091, generated client: `9780141036144` → 200 "Nineteen Eighty Four", George Orwell, count 1 `google_books`, then count 2 `catalog`; `123` → 400 `invalid_code`; `9790999999997` → 404 `not_found`; `036000291452` → 422 `not_supported`. Log: 5 lookup lines, key 0 times.
 
   Record the results in the PR.
 
