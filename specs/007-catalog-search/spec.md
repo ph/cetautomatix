@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-12-13, after an independent review and with the extras dropped)
 
 **Input**: User description: "Create a UI to search the database of books, I want to be able to
 search, and its a read only view, no authentication."
