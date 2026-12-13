@@ -17,7 +17,8 @@ whichever the terminal supports.
   5 s, 2 MiB, 4096×4096, JPEG/PNG/GIF) and keeps the last 100 as small copies.
 - **The model** tags each cover with its entry's index, so a late cover never replaces the latest
   book's.
-- **Flag**: `-covers auto|on|off`, where `on` forces sixel.
+- **Flag**: `-covers auto|on|off`, where `on` also shows covers when `NO_COLOR` is set. No protocol
+  is ever forced.
 - Nothing changes outside the terminal session.
 
 ## Technical Context
@@ -25,7 +26,7 @@ whichever the terminal supports.
 **Language/Version**: Go 1.27 toolchain, module `go 1.26.0`.
 
 **Primary Dependencies**: nothing new. Bubble Tea v2.3.0 provides the images (`View.Images`,
-`ImageSupportMsg`, `WithImageProtocol`); the standard library provides `image/jpeg`, `image/png`,
+`ImageSupportMsg`); the standard library provides `image/jpeg`, `image/png`,
 `image/gif` and `net/http`.
 
 **Storage**: none. Covers are kept in memory for the session.
@@ -63,7 +64,7 @@ lines), plus tests.
 |---|---|---|
 | I. Monorepo, layout | New code stays in `cmd/mimir-cli/internal/`. mimir is unchanged; covers come from links in its answers. | Pass |
 | II. OpenTofu | No infrastructure. | N/A |
-| III. Spec-first | Spec 006 has been reviewed independently. It is still **Draft** and needs the owner's approval before any code (tasks/implement wait for it). The R3 amendment ("on" forces sixel) is part of what the owner approves. | Pending approval |
+| III. Spec-first | Spec 006 has been reviewed independently. It is still **Draft** and needs the owner's approval before any code (tasks/implement wait for it). The owner ruled out forcing a protocol (R3). | Pending approval |
 | IV. Simplicity, stdlib first | No new module. Images use Bubble Tea, already a dependency; scaling is a small box filter, not `x/image`. | Pass |
 | V. Observability (tools) | Covers are best effort and failures show "no cover". No secrets; requests carry nothing about the user. | Pass |
 | Quality gates | Existing gates; new code is tested with `-race`. | Pass |
@@ -87,7 +88,7 @@ specs/003-scan-cli/contracts/cli.md   # updated: -covers row, usage line (FR-008
 
 ```text
 cmd/mimir-cli/
-├── run.go                       # -covers flag (auto|on|off, else exit 2); NO_COLOR; WithImageProtocol(Sixel) for "on"
+├── run.go                       # -covers flag (auto|on|off, else exit 2); NO_COLOR
 ├── run_test.go                  # flag misuse, help line
 └── internal/
     ├── cover/                   # new

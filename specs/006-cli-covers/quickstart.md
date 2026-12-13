@@ -37,4 +37,4 @@ Use a terminal with sixel (foot, xterm `-ti vt340`, Konsole), or Kitty, Ghostty 
 | Row | Action | Expect |
 |---|---|---|
 | m | block the cover host (e.g. no network route), scan books | results as fast as without covers; "no cover" after ≤ 5 s |
-| n | under a pseudo-terminal: `mimir-cli -covers on` | output contains a sixel sequence (`ESC P … q`) once a cover arrives |
+| n | under a pseudo-terminal (no picture support): `mimir-cli -covers on` | no covers, no picture sequences, no request to the cover host |

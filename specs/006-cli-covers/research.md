@@ -20,7 +20,8 @@
 ## R2. Finding out what the terminal supports (FR-001, SC-005)
 
 - **Decision**:
-  - In **auto** mode, when `NO_COLOR` is unset or empty, `Init` adds `tea.RequestImageSupport`.
+  - In **auto** mode when `NO_COLOR` is unset or empty, and always in **on** mode, `Init` adds
+    `tea.RequestImageSupport`.
     Covers turn on when the `tea.ImageSupportMsg` that comes back has a protocol of Kitty, iTerm2
     or sixel. They stay off for half-blocks, or when no message arrives.
   - In **off** mode, and in auto mode with `NO_COLOR` set, image support is never requested and no
@@ -34,16 +35,15 @@
   - Without a real protocol the library would draw half-blocks, so the rule above keeps covers out
     of the view in that case (spec Out of Scope).
 
-## R3. `-covers on` forces sixel (FR-008)
+## R3. No forced protocol (FR-008)
 
-- **Decision**: `-covers on` starts the program with `tea.WithImageProtocol(tea.ImageProtocolSixel)`
-  and shows covers whatever detection or `NO_COLOR` says.
-- **Rationale**: a protocol can only be fixed when the program starts, before any detection answer
-  arrives, so "the detected protocol, or sixel when none" can't be done. Terminals using Kitty's
-  or iTerm2's protocol are recognised by name, so the override matters mostly for sixel terminals
-  that don't answer the query. The spec's edge case and FR-008 were amended to say "sixel".
-- **Alternatives**: duplicating the library's detection before the program starts. Rejected: it
-  is more code, and it would drift from the library's own choice.
+- **Decision**: no setting calls `tea.WithImageProtocol`. The protocol always comes from detection.
+  `-covers on` behaves like `auto`, except that it also shows covers when `NO_COLOR` is set.
+- **Rationale**: the owner asked that covers only ever use what the terminal supports
+  (2026-12-13). A protocol could only be forced at program start, before detection answers, so
+  forcing would risk sending pictures a terminal can't draw.
+- **Alternatives**: forcing sixel for `-covers on`. Proposed in the first draft of this plan and
+  rejected by the owner.
 
 ## R4. Downloading a cover safely (FR-003, FR-004)
 
@@ -124,5 +124,5 @@
   - row width with the area shown.
 - **`main`**: `-covers bogus` exits 2; `-h` mentions `-covers`.
 - **Manual**: a real sixel, Kitty or WezTerm terminal (quickstart). Under a pseudo-terminal there
-  is no image support, so covers stay off; with `-covers on` the output holds a sixel sequence
-  (`ESC P … q`).
+  is no image support, so covers stay off even with `-covers on`, and the output holds no picture
+  sequence.

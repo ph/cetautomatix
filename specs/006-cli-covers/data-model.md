@@ -12,7 +12,7 @@ Nothing is stored on disk; these are in-memory types.
 |---|---|---|
 | `mode` | cover mode | from the flag |
 | `noColor` | bool | `NO_COLOR` set and not empty |
-| `enabled` | bool | `on`; or `auto` && !noColor && ImageSupportMsg protocol ∈ {Kitty, iTerm2, Sixel} |
+| `enabled` | bool | (`on`, or `auto` && !noColor) && ImageSupportMsg protocol ∈ {Kitty, iTerm2, Sixel} |
 | `latest` | int | index of the highest-numbered entry that is done and found; 0 when none |
 | `area` | `loading` \| `shown` \| `none` | what the cover area shows for `latest` |
 | `img` | `image.Image` | the small copy for `latest` when `area == shown` |

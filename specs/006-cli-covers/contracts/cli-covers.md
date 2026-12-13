@@ -7,7 +7,7 @@ to list the option.
 
 | Flag | Default | Values |
 |---|---|---|
-| `-covers MODE` | `auto` | `auto`: show covers when the terminal supports Kitty, iTerm2 or sixel pictures and `NO_COLOR` is not set. `on`: always, drawn with sixel. `off`: never. Anything else: misuse, exit 2. |
+| `-covers MODE` | `auto` | `auto`: show covers when the terminal supports Kitty, iTerm2 or sixel pictures and `NO_COLOR` is not set. `on`: as `auto`, but also when `NO_COLOR` is set; never forces a protocol the terminal doesn't report. `off`: never. Anything else: misuse, exit 2. |
 
 The option only affects the interactive session drawn in the terminal. Argument mode, piped mode
 and the plain session ignore it.

@@ -73,7 +73,7 @@ downloaded.
    when asked, **When** a session runs, **Then** the display is as in spec 003, and no cover is
    downloaded.
 2. **Given** `NO_COLOR` is set, **When** a session runs in a picture-capable terminal, **Then**
-   covers are off unless the owner forces them on (FR-008), consistent with spec 003 FR-011.
+   covers are off unless the owner turns them on (FR-008), consistent with spec 003 FR-011.
 3. **Given** codes given as arguments, piped input, or redirected output, **When** mimir-cli runs,
    **Then** output is unchanged from spec 003, and no cover is downloaded.
 4. **Given** the owner turns covers off with the command-line option, **When** a session runs in a
@@ -88,9 +88,9 @@ downloaded.
   a second means covers stay off. Nothing is downloaded before covers are known to be on.
 - **Terminal multiplexers**: inside tmux, covers are shown only when tmux itself reports picture
   support; inside GNU screen they are never shown automatically. `TERM=dumb` never shows them.
-- **Detection is wrong**: the owner can force covers on or off with the command-line option
-  (FR-008). Forced on, mimir-cli draws with sixel, the protocol the owner asked for; terminals that
-  use Kitty's or iTerm2's protocol are recognised automatically and don't need forcing.
+- **No protocol is forced**: covers are only ever drawn with a protocol the terminal reports it
+  supports (decided by the owner, 2026-12-13). A terminal that supports pictures but doesn't say
+  so shows no covers; turning covers on doesn't change that.
 - **Layout**: the cover area is on the right, about 18 columns wide and 12 rows tall, separated
   from the results by one column. Once covers are on, the session's display is at least as tall as
   the cover area, so the prompt doesn't jump when the first cover appears. Rows are cut to the
@@ -134,7 +134,8 @@ downloaded.
 - **FR-007**: A cover downloaded during a session MUST NOT be downloaded again during it while it
   is among the 100 most recent; failed downloads are not remembered.
 - **FR-008**: mimir-cli MUST offer a command-line option to choose covers: automatic (the default,
-  FR-001), on (sixel, even if detection finds nothing or `NO_COLOR` is set) or off. The help MUST mention
+  FR-001), on (as automatic, but also when `NO_COLOR` is set) or off. No setting forces a
+  picture protocol the terminal doesn't report. The help MUST mention
   it (spec 003 FR-013), and spec 003's command-line contract MUST be updated to include it.
 - **FR-009**: Argument mode, piped mode and the plain session (spec 003) MUST NOT change: no
   covers, no downloads, no terminal control codes.
@@ -188,7 +189,7 @@ downloaded.
   2026-12-13). It shows that the right book was recognised without crowding the list; a cover per
   row would push most results off a normal terminal.
 - Covers are on by default when the terminal supports a picture protocol (confirmed by the owner,
-  2026-12-13); the option turns them off, or forces them on when detection is wrong.
+  2026-12-13); the option turns them off, or on despite `NO_COLOR`.
 - `NO_COLOR` turns covers off in automatic mode (decided by the owner, 2026-12-13).
 - Cover links point to public image hosts (Google Books, Open Library). Downloading them tells
   those hosts which books are scanned in a session, including books mimir answers from its catalog
