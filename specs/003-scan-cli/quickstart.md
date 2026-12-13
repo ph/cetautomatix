@@ -42,3 +42,32 @@ In the dev shell, from the repository root. mimir running for the live rows:
 |---|---|---|
 | o | stop mimir, `mimir-cli 9780141036144` | `mimir is not reachable on 127.0.0.1:8080` within 10 s, exit 1 |
 | p | `mimir-cli -port 8099 …` with mimir on 8099 | works |
+
+## Results (2026-12-13)
+
+Live rows ran against mimir on `MIMIR_PORT=8099` with the real Google Books key, which never appeared in mimir's log. Session rows were driven through a pseudo-terminal (80×24, Python `pty`) instead of typed by hand; the owner's own scan at the terminal is still to do.
+
+| Row | Result |
+|---|---|
+| 1 | All 8 gates passed on `cli/1-lookups` and on `cli/2-session`. |
+| a | `✓ 9780141036144  Nineteen Eighty Four — George Orwell  ·  #1  ·  new`, exit 0. |
+| b | Book (`#2 · in catalog`), then `✗ 123  not a valid barcode`, exit 1. |
+| c | `-port 0`, `-port x`, `-bogus`: reason and usage on stderr, exit 2. |
+| d | Usage on stdout names both modes, how to quit and `-port`; exit 0. |
+| e | `not a book`, `book not found`, exit 1. |
+| f | `not a valid barcode`, exit 1, and the code is absent from mimir's log. |
+| g | 2 lines; stderr `scanned 2 · found 1 · failed 1`; exit 1. |
+| h | 1 line, 0 ESC bytes. |
+| i | Waiting rows show a spinner, then fill in; the header counts update. |
+| j | `q` → `scanned 3 · found 2 · failed 1`, exit 0. |
+| k | First Ctrl+C: "finishing 1 lookups… (Ctrl+C to cancel)". Second: `✗ … cancelled`, exit 0 in 0.01 s. |
+| l | `NO_COLOR=1`: no colour codes; the symbols remain. |
+| m | `> out.txt`: plain rows plus the summary, 0 ESC bytes, exit 0. |
+| n | 20 scans at one per second (20.8 s): 20 rows, all in scan order. |
+| o | mimir stopped: `mimir is not reachable on 127.0.0.1:8099` in 0.006 s, exit 1; the same on the default 8080. A listener that never answers: `did not answer within 10 s` after 10.02 s. |
+| p | Every live row ran with `-port 8099`. |
+
+Also checked:
+- Ctrl+C while waiting for piped input, and Ctrl+C mid-lookup in argument mode, both exit 130 after the summary.
+- A catalog hit takes 5–6 ms end to end (SC-002).
+- Test coverage: `session` and `plain` 100%, `scan` 98.6%, `tui` 92.1%, `main` 74.3%. The lines `main` doesn't reach start a real terminal session, which rows i–n covered.

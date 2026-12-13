@@ -382,16 +382,22 @@ reachable on 127.0.0.1:8080" within 10 s, exit 1.
 
 ## Phase 6: Polish and records
 
-- [ ] T027 [P] Check that mimir is untouched (spec FR-001): `git diff trunk -- services/` is empty.
-- [ ] T028 [P] Run `govulncheck ./...` and confirm no findings, with the Charm modules in.
+- [X] T027 [P] Check that mimir is untouched (spec FR-001): `git diff trunk -- services/` is empty.
+
+  > Done: `git diff trunk -- services/` is empty on every layer.
+- [X] T028 [P] Run `govulncheck ./...` and confirm no findings, with the Charm modules in.
   Record the versions in tasks.md.
+
+  > Done: "Your code is affected by 0 vulnerabilities." The Charm modules are bubbletea v2.3.0, bubbles v2.2.2 and lipgloss v2.1.1. govulncheck also lists two `golang.org/x/text` v0.14.0 advisories (GO-2026-6629, GO-2026-5970) in a module trunk already requires; the code doesn't reach them, and this feature doesn't change that module.
 - [ ] T029 Run `nix develop .#ci -c scripts/check` on each layer before pushing. CI passes on
   every PR.
 - [ ] T030 Conformance (constitution III): a table in the layer-3 PR covering US1 scenarios 1–6,
   US2 1–3, US3 1–3, every edge case, FR-001–FR-014 and SC-001–SC-006. Give each item its
   evidence: a test name, a quickstart row, or a live check.
-- [ ] T031 Record the results (live checks, SC-001 timing, versions) in
+- [X] T031 Record the results (live checks, SC-001 timing, versions) in
   `specs/003-scan-cli/tasks.md` and `quickstart.md` on `cli/3-records`.
+
+  > Done: results are in `quickstart.md` "Results (2026-12-13)" and in the notes above.
 
 ---
 
