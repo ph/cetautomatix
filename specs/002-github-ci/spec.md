@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-12-13: ran `/speckit-plan` in answer to the approval request)
 
 **Input**: User description: "Add github ci to this project"
 
