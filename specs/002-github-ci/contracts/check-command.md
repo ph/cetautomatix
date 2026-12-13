@@ -18,6 +18,7 @@ nix develop .#ci -c scripts/check <gate>...  # the named gates, in order
 | `go-build` | `go build ./...` | `go.mod` exists | `not applicable: no Go code found (no go.mod)` |
 | `go-vet` | `go vet ./...` | `go.mod` exists | same |
 | `go-test` | `go test -race -count=1 ./...` | `go.mod` exists | same |
+| `openapi-client` | `go generate ./services/mimir/client`, then fails if the client changed, printing the diff (spec 004) | `go.mod` exists | same |
 | `golangci-lint` | `golangci-lint run` | `go.mod` exists | same |
 | `govulncheck` | `govulncheck ./...` | `go.mod` exists | same |
 | `nix-fmt` | `nix fmt`, then fails if `git diff` shows changes, printing the diff | always | — |
