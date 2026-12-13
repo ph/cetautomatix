@@ -17,7 +17,7 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
 - Nix formatting and lint:
   - `nix fmt` runs `nixfmt-tree` over the whole repo.
   - `statix check .` and `deadnix .` lint the Nix files.
-- Do not put project or billing IDs in `.envrc`, which is committed. They were removed from it on purpose.
+- Do not put project or billing IDs, or keys such as `GOOGLE_BOOKS_API_KEY`, in `.envrc`, which is committed. Put them in `.envrc.local`, which `.envrc` loads when it exists and git ignores.
 
 ## Flake notes
 
