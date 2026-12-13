@@ -47,33 +47,45 @@
             wrapProgram $out/bin/gh --set XDG_DATA_HOME ${ghExtensions}
           '';
         };
+
+        # The quality gates' tools, shared by both shells so their versions never differ.
+        gateTools = with pkgs; [
+          go_1_27 # The default `go` (1.26.10) has known net/http vulnerabilities.
+          golangci-lint
+          # govulncheck reads Go source, so it must be built with the same Go minor version
+          # as the toolchain; the stable build uses Go 1.26.
+          pkgsUnstable.govulncheck
+          statix # Nix lint.
+          gitMinimal # `scripts/check nix-fmt` diffs the tree.
+        ];
       in
       {
         formatter = pkgs.nixfmt-tree;
 
+        # `nix develop .#ci`: only what `scripts/check` needs, for CI and quick local runs.
+        devShells.ci = pkgs.mkShell { packages = gateTools; };
+
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
-            opentofu
-            google-cloud-sdk # gcloud / bq cli.
-            tflint # terraform linting.
-            ghWithExtensions # GitHub cli (PRs, checks) + gh-stack for stacked PRs.
-            pkgs.claude-code # use explicit pkgs so it doesn't collide with input.
-            pkgsUnstable.spec-kit # `specify` CLI (github/spec-kit); stable is too old.
+          packages =
+            gateTools
+            ++ (with pkgs; [
+              opentofu
+              google-cloud-sdk # gcloud / bq cli.
+              tflint # terraform linting.
+              ghWithExtensions # GitHub cli (PRs, checks) + gh-stack for stacked PRs.
+              pkgs.claude-code # use explicit pkgs so it doesn't collide with input.
+              pkgsUnstable.spec-kit # `specify` CLI (github/spec-kit); stable is too old.
 
-            # Go services: toolchain, language server, linter, vulnerability scanner, image builder.
-            go_1_27 # The default `go` (1.26.10) has known net/http vulnerabilities.
-            # gopls and govulncheck read Go source, so they must be built with the same
-            # Go minor version as the toolchain; the stable builds use Go 1.26.
-            pkgsUnstable.gopls
-            pkgsUnstable.govulncheck
-            golangci-lint
-            ko
+              # Go services (toolchain, linter and vulnerability scanner are in gateTools).
+              # gopls reads Go source, so it must be built with the same Go minor version as
+              # the toolchain; the stable build uses Go 1.26.
+              pkgsUnstable.gopls
+              ko
 
-            # Nix formatting and lint; `nix fmt` runs the formatter output.
-            nixfmt
-            statix
-            deadnix
-          ];
+              # Nix formatting and lint (statix is in gateTools); `nix fmt` runs the formatter output.
+              nixfmt
+              deadnix
+            ]);
         };
       }
     );

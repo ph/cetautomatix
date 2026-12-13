@@ -1,0 +1,100 @@
+#!/bin/sh
+# Run the project's quality gates, the same way locally and in CI.
+#
+#   nix develop .#ci -c scripts/check            every gate
+#   nix develop .#ci -c scripts/check <gate>...  the named gates, in order
+#
+# Exit 0 when every gate passed or was not applicable, 1 when one failed (the
+# other gates still run), 2 on a usage error. See
+# specs/002-github-ci/contracts/check-command.md.
+
+set -u
+
+GATES="go-build go-vet go-test golangci-lint govulncheck nix-fmt statix"
+
+usage() {
+	echo "usage: scripts/check [all | gate...]" >&2
+	echo "gates: $GATES" >&2
+	exit 2
+}
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || top=""
+if [ "$top" != "$(pwd -P)" ]; then
+	echo "scripts/check: run it from the repository root" >&2
+	exit 2
+fi
+
+# summary appends a row to the CI run's summary page, when there is one.
+summary() {
+	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+		printf '| %s | %s |\n' "$1" "$2" >>"$GITHUB_STEP_SUMMARY"
+	fi
+}
+
+# needs_go prints the not-applicable reason and returns 1 when there is no Go code.
+needs_go() {
+	if [ ! -f go.mod ]; then
+		echo "not applicable: no Go code found (no go.mod)"
+		return 1
+	fi
+	return 0
+}
+
+nix_fmt() {
+	nix fmt || return 1
+	if ! git diff --exit-code; then
+		echo "nix fmt changed the files above; run 'nix fmt' and commit the result"
+		return 1
+	fi
+}
+
+# run_gate runs one gate and reports its result. It returns 1 when the gate failed.
+run_gate() {
+	gate=$1
+	echo "==> $gate"
+	case $gate in
+	go-* | golangci-lint | govulncheck)
+		if ! needs_go; then
+			echo "$gate: not applicable (no go.mod)"
+			summary "$gate" "not applicable"
+			return 0
+		fi
+		;;
+	esac
+	case $gate in
+	go-build) go build ./... ;;
+	go-vet) go vet ./... ;;
+	go-test) go test -race -count=1 ./... ;;
+	golangci-lint) golangci-lint run ;;
+	govulncheck) govulncheck ./... ;;
+	nix-fmt) nix_fmt ;;
+	statix) statix check . ;;
+	esac
+	if [ $? -eq 0 ]; then
+		echo "$gate: passed"
+		summary "$gate" "passed"
+		return 0
+	fi
+	echo "$gate: failed"
+	summary "$gate" "failed"
+	return 1
+}
+
+if [ $# -eq 0 ] || { [ $# -eq 1 ] && [ "$1" = all ]; }; then
+	set -- $GATES
+fi
+for gate in "$@"; do
+	case " $GATES " in
+	*" $gate "*) ;;
+	*)
+		echo "scripts/check: unknown gate '$gate'" >&2
+		usage
+		;;
+	esac
+done
+
+status=0
+for gate in "$@"; do
+	run_gate "$gate" || status=1
+done
+exit $status
