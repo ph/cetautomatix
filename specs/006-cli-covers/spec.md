@@ -89,7 +89,8 @@ downloaded.
 - **Terminal multiplexers**: inside tmux, covers are shown only when tmux itself reports picture
   support; inside GNU screen they are never shown automatically. `TERM=dumb` never shows them.
 - **Detection is wrong**: the owner can force covers on or off with the command-line option
-  (FR-008). Forced on, mimir-cli draws with the protocol detected or, if none was, with sixel.
+  (FR-008). Forced on, mimir-cli draws with sixel, the protocol the owner asked for; terminals that
+  use Kitty's or iTerm2's protocol are recognised automatically and don't need forcing.
 - **Layout**: the cover area is on the right, about 18 columns wide and 12 rows tall, separated
   from the results by one column. Once covers are on, the session's display is at least as tall as
   the cover area, so the prompt doesn't jump when the first cover appears. Rows are cut to the
@@ -133,7 +134,7 @@ downloaded.
 - **FR-007**: A cover downloaded during a session MUST NOT be downloaded again during it while it
   is among the 100 most recent; failed downloads are not remembered.
 - **FR-008**: mimir-cli MUST offer a command-line option to choose covers: automatic (the default,
-  FR-001), on (even if detection finds nothing or `NO_COLOR` is set) or off. The help MUST mention
+  FR-001), on (sixel, even if detection finds nothing or `NO_COLOR` is set) or off. The help MUST mention
   it (spec 003 FR-013), and spec 003's command-line contract MUST be updated to include it.
 - **FR-009**: Argument mode, piped mode and the plain session (spec 003) MUST NOT change: no
   covers, no downloads, no terminal control codes.
