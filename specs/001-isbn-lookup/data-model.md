@@ -60,7 +60,8 @@ increment existing row ── found ──────────────�
      ▼
 Google Books ── no matching item ────────────────────→ 404 not_found
      │ 429 / 5xx / timeout ──────────────────────────→ 503
-     │ 400 / 401 / 403 ──────────────────────────────→ 500 internal_error
+     │ 403 with a quota or rate-limit reason ────────→ 503
+     │ 400 / 401 / other 403 ────────────────────────→ 500 internal_error
      │ match
      ▼
 insert or increment ── ok ───────────────────────────→ 200 (source: google_books)

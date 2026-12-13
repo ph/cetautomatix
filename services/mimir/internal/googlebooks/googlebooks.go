@@ -101,7 +101,13 @@ func (c *Client) Lookup(ctx context.Context, code barcode.Code) (catalog.Book, e
 
 	switch resp.StatusCode {
 	case http.StatusOK:
-	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden:
+	case http.StatusForbidden:
+		// Google also refuses over-quota calls with 403; those are temporary.
+		if reason := quotaReason(resp.Body); reason != "" {
+			return catalog.Book{}, fmt.Errorf("%w: HTTP 403 %s", ErrUnavailable, reason)
+		}
+		return catalog.Book{}, fmt.Errorf("%w: HTTP 403", ErrRejected)
+	case http.StatusBadRequest, http.StatusUnauthorized:
 		return catalog.Book{}, fmt.Errorf("%w: HTTP %d", ErrRejected, resp.StatusCode)
 	default:
 		return catalog.Book{}, fmt.Errorf("%w: HTTP %d", ErrUnavailable, resp.StatusCode)
@@ -129,6 +135,39 @@ func (c *Client) Lookup(ctx context.Context, code barcode.Code) (catalog.Book, e
 		}
 	}
 	return catalog.Book{}, ErrNotFound
+}
+
+// quotaReasons are the Google API error reasons that mean a usage limit was hit.
+var quotaReasons = map[string]bool{
+	"dailyLimitExceeded":    true,
+	"rateLimitExceeded":     true,
+	"quotaExceeded":         true,
+	"userRateLimitExceeded": true,
+}
+
+// quotaReason returns the error reason when a Google API error body says a
+// usage limit was hit, or "" otherwise.
+func quotaReason(body io.Reader) string {
+	var e struct {
+		Error struct {
+			Status string `json:"status"`
+			Errors []struct {
+				Reason string `json:"reason"`
+			} `json:"errors"`
+		} `json:"error"`
+	}
+	if json.NewDecoder(io.LimitReader(body, 64<<10)).Decode(&e) != nil {
+		return ""
+	}
+	for _, x := range e.Error.Errors {
+		if quotaReasons[x.Reason] {
+			return x.Reason
+		}
+	}
+	if e.Error.Status == "RESOURCE_EXHAUSTED" {
+		return e.Error.Status
+	}
+	return ""
 }
 
 // lists reports whether the volume's identifiers include code's ISBN-13 or ISBN-10.

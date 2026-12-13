@@ -95,6 +95,15 @@ func TestLookup(t *testing.T) {
 		}
 	})
 
+	t.Run("first of several matching items wins", func(t *testing.T) {
+		id := `"industryIdentifiers":[{"type":"ISBN_13","identifier":"9780141036144"}]`
+		c := newClient(t, respond(http.StatusOK, `{"totalItems":2,"items":[{"volumeInfo":{"title":"First",`+id+`}},{"volumeInfo":{"title":"Second",`+id+`}}]}`))
+		got, err := c.Lookup(context.Background(), orwellCode)
+		if err != nil || got.Title != "First" {
+			t.Fatalf("got %q, %v; want First", got.Title, err)
+		}
+	})
+
 	t.Run("matches on ISBN-10 when the item lists only that", func(t *testing.T) {
 		c := newClient(t, respond(http.StatusOK, `{"totalItems":1,"items":[{"volumeInfo":{"title":"T","industryIdentifiers":[{"type":"ISBN_10","identifier":"0141036141"}]}}]}`))
 		got, err := c.Lookup(context.Background(), orwellCode)
@@ -140,6 +149,10 @@ func TestLookupErrors(t *testing.T) {
 		{name: "key rejected 400", handler: respond(http.StatusBadRequest, `{"error":{"message":"API key not valid"}}`), want: ErrRejected},
 		{name: "key rejected 401", handler: respond(http.StatusUnauthorized, ``), want: ErrRejected},
 		{name: "key rejected 403", handler: respond(http.StatusForbidden, ``), want: ErrRejected},
+		{name: "API disabled 403", handler: respond(http.StatusForbidden, `{"error":{"status":"PERMISSION_DENIED","errors":[{"reason":"accessNotConfigured"}]}}`), want: ErrRejected},
+		{name: "daily quota 403", handler: respond(http.StatusForbidden, `{"error":{"errors":[{"reason":"dailyLimitExceeded"}]}}`), want: ErrUnavailable},
+		{name: "rate limit 403", handler: respond(http.StatusForbidden, `{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}`), want: ErrUnavailable},
+		{name: "resource exhausted 403", handler: respond(http.StatusForbidden, `{"error":{"status":"RESOURCE_EXHAUSTED"}}`), want: ErrUnavailable},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

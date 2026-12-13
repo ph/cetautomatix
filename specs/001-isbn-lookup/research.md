@@ -38,8 +38,10 @@
   - Map `title`, `subtitle`, `authors`, `publisher`, `publishedDate` (kept as given),
     `pageCount`, `language`, and `imageLinks.thumbnail` (falling back to `smallThumbnail`),
     rewritten from `http:` to `https:`.
-  - HTTP 429 and 5xx, timeouts and network errors → temporary failure. HTTP 400/401/403 (bad or
-    missing key) → internal error (spec FR-010).
+  - HTTP 429 and 5xx, timeouts, network errors, and 403 whose error reason is a quota or rate
+    limit (`dailyLimitExceeded`, `rateLimitExceeded`, `quotaExceeded`, `userRateLimitExceeded`, or
+    status `RESOURCE_EXHAUSTED`) → temporary failure. HTTP 400/401 and other 403 (bad or missing
+    key, API not enabled) → internal error (spec FR-010).
 - **Rationale**: a keyless request made while planning returned `429 Quota exceeded for quota
   metric 'Queries' … 'Queries per day'`: keyless callers share one daily quota, so a key is
   required (the spec assumption was corrected). The header keeps the key out of URLs, and Go's
