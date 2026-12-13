@@ -176,6 +176,8 @@ func TestRow(t *testing.T) {
 			"✓ 9780141036144  Nineteen Eighty-Four — George Orwell  ·  #3  ·  in catalog"},
 		{"new book without authors", Result{Code: "9780441013593", Book: fresh}, 0,
 			"✓ 9780441013593  Dune  ·  #1  ·  new"},
+		{"new book from Open Library", Result{Code: "9782014002003", Book: &client.Book{Title: "Idéfix", Authors: []string{"René Goscinny"}, LookupCount: 1, Source: client.OpenLibrary}}, 0,
+			"✓ 9782014002003  Idéfix — René Goscinny  ·  #1  ·  new"},
 		{"untitled", Result{Code: "1", Book: &client.Book{LookupCount: 1, Source: client.Catalog}}, 0,
 			"✓ 1  (untitled)  ·  #1  ·  in catalog"},
 		{"failure", Result{Code: "123", Failure: &Failure{Reason: Invalid}}, 0,

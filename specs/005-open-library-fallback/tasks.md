@@ -185,7 +185,7 @@ Open Library (FR-001–FR-004, FR-006, FR-009, FR-011, FR-012).
 
 **Independent Test**: `TestLookupFallback` with fake fetchers. Live: quickstart rows a–f.
 
-- [ ] T010 [US1] Update `services/mimir/internal/lookup/lookup.go` (research R8, data-model
+- [X] T010 [US1] Update `services/mimir/internal/lookup/lookup.go` (research R8, data-model
   "Lookup flow").
   - Add `SourceOpenLibrary Source = "open_library"`.
   - Add `Fallback Fetcher` to `Service`, documented "consulted only when Fetcher reports
@@ -203,13 +203,13 @@ Open Library (FR-001–FR-004, FR-006, FR-009, FR-011, FR-012).
     `var lookupDeadline = 7500 * time.Millisecond`, after parsing (research R6).
   - Update the package doc: "otherwise from Google Books, or from Open Library when Google Books
     has no entry".
-- [ ] T011 [US1] Update `services/mimir/internal/lookup/handler.go`.
+- [X] T011 [US1] Update `services/mimir/internal/lookup/handler.go`.
   - `outcome`: `openlibrary.ErrNotFound` → not_found/404, alongside `googlebooks.ErrNotFound`.
     `openlibrary.ErrUnavailable` → temporary_failure/503.
   - On success the log outcome is `fetched` whenever `res.Source != SourceCatalog`.
   - When `res.Fallback != ""`, add `slog.String("open_library", res.Fallback)` to the log
     attributes, on both success and failure (FR-012).
-- [ ] T012 [US1] Update `services/mimir/openapi.yaml` exactly as contracts/openapi-changes.md
+- [X] T012 [US1] Update `services/mimir/openapi.yaml` exactly as contracts/openapi-changes.md
   lists:
   - info and operation descriptions; the 404 and 503 descriptions;
   - `published_date` and `cover_url` descriptions;
@@ -219,17 +219,17 @@ Open Library (FR-001–FR-004, FR-006, FR-009, FR-011, FR-012).
   Then run `go generate ./services/mimir/client` and commit the regenerated
   `services/mimir/client/client.gen.go`, which must contain `OpenLibrary BookSource =
   "open_library"`.
-- [ ] T013 [US1] Wire it in `services/mimir/main.go`.
+- [X] T013 [US1] Wire it in `services/mimir/main.go`.
   - `config` gains `olContact string`. `loadConfig` sets it from
     `openlibrary.ValidateContact(getenv("MIMIR_OPENLIBRARY_CONTACT"))`. On error it returns
     `errors.New("environment variable MIMIR_OPENLIBRARY_CONTACT is not a valid contact: 1–254
     characters, no control characters or ( ) ;")`, without the value.
   - `lookup.Service{…, Fallback: &openlibrary.Client{Contact: c.olContact}}`.
   - The "listening" log adds `"open_library_contact", "set"` or `"unset"`, never the value.
-- [ ] T014 [US1] Update `cmd/mimir-cli/internal/scan/scan.go` line ~177: "new" when `b.Source !=
+- [X] T014 [US1] Update `cmd/mimir-cli/internal/scan/scan.go` line ~177: "new" when `b.Source !=
   client.Catalog` (spec Dependency). In `cmd/mimir-cli/internal/scan/scan_test.go`, add a Row
   case with `Source: client.OpenLibrary` that ends `· new`.
-- [ ] T015 [US1] Extend `services/mimir/internal/lookup/lookup_test.go` with a `fakeFallback`
+- [X] T015 [US1] Extend `services/mimir/internal/lookup/lookup_test.go` with a `fakeFallback`
   (book, err, call count), next to the existing `fakeFetcher`.
   - **`TestLookupFallback`**: Google Books `ErrNotFound` with Open Library found gives source
     `open_library`, `Fallback` "found", count 1, and the scanned ISBNs stored even when the fake
@@ -250,17 +250,17 @@ Open Library (FR-001–FR-004, FR-006, FR-009, FR-011, FR-012).
     `httptest` server serving `testdata/details-9782014002003.json`, 100 concurrent lookups give
     one record with count 100, each answer `open_library`, and at most 1 `details` request
     (SC-007).
-- [ ] T016 [US1] Extend `services/mimir/internal/lookup/handler_test.go`:
+- [X] T016 [US1] Extend `services/mimir/internal/lookup/handler_test.go`:
   - an `open_library` success answers 200 with `"source":"open_library"`;
   - the log line has `outcome=fetched` and `open_library=found`;
   - a catalog hit's log line has no `open_library` attribute.
-- [ ] T017 [US1] Extend `services/mimir/internal/lookup/openapi_test.go`.
+- [X] T017 [US1] Extend `services/mimir/internal/lookup/openapi_test.go`.
   - In `TestGeneratedClient`'s "book" case, add a run where Google Books has no entry and a fake
     Fallback has the book, expecting `client.OpenLibrary` and count 1.
   - Add an `outcomeCases` entry answered from a fake Fallback, so `TestOpenAPICoverage` sees
     `open_library` (FR-011).
   - Add a 404 case from `openlibrary.ErrNotFound`.
-- [ ] T018 [P] [US1] Extend `services/mimir/main_test.go`: `TestLoadConfigDefaults` expects
+- [X] T018 [P] [US1] Extend `services/mimir/main_test.go`: `TestLoadConfigDefaults` expects
   `olContact == ""`. A new `TestLoadConfigContact` table covers `" me@example.org "` → trimmed
   and `"a) b"` → error not containing `a) b`. In `TestRunServesAndStops`, with a contact set, the
   output contains `"open_library_contact":"set"` and not the address.
@@ -278,13 +278,13 @@ FR-008, FR-010, SC-003, SC-005, SC-006).
 **Independent Test**: `TestFallbackUnavailable` and `TestLookupDeadline`. Live: quickstart rows g
 and h.
 
-- [ ] T019 [US2] Add `TestFallbackUnavailable` to `services/mimir/internal/lookup/lookup_test.go`.
+- [X] T019 [US2] Add `TestFallbackUnavailable` to `services/mimir/internal/lookup/lookup_test.go`.
   Google Books `ErrNotFound` with the Fallback returning `openlibrary.ErrUnavailable`, or a bare
   `errors.New("boom")`, gives an error matching `openlibrary.ErrUnavailable`, `Fallback`
   "unavailable", no record stored and no count changed. The handler maps it to 503
   `temporarily_unavailable` (extend `TestHandlerErrors`), and the log has
   `open_library=unavailable`.
-- [ ] T020 [US2] Add `TestLookupDeadline` to `services/mimir/internal/lookup/lookup_test.go` under
+- [X] T020 [US2] Add `TestLookupDeadline` to `services/mimir/internal/lookup/lookup_test.go` under
   `testing/synctest`. Google Books blocks until its context ends, then returns `ErrNotFound` at
   the end of its 2.5 s budget. The fake Fallback blocks until its context ends. The lookup must
   return within `lookupDeadline` (7.5 s of fake time) with an unavailable error. Assert that
@@ -293,7 +293,7 @@ and h.
   that never answers, `Lookup` returns `ErrUnavailable` within `Budget`, using synctest or a
   shortened `Budget`. With a gate already reserved past the deadline, it returns `ErrUnavailable`
   without sending a request.
-- [ ] T022 [P] [US2] Update `CLAUDE.md`'s mimir bullet: "with a local SQLite catalog and Google Books as the
+- [X] T022 [P] [US2] Update `CLAUDE.md`'s mimir bullet: "with a local SQLite catalog and Google Books as the
   source, falling back to Open Library when Google Books has no entry (spec
   `specs/005-open-library-fallback/`)". Add under Dev environment: "`MIMIR_OPENLIBRARY_CONTACT`
   (optional, an email for Open Library's higher rate limit) also goes in `.envrc.local`."

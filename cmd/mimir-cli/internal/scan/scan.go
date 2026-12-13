@@ -174,7 +174,7 @@ func Row(r Result, port, width int) string {
 		what += " — " + strings.Join(b.Authors, ", ")
 	}
 	where := "in catalog"
-	if b.Source == client.GoogleBooks {
+	if b.Source != client.Catalog { // just fetched from a book source (Google Books or Open Library)
 		where = "new"
 	}
 	head := fmt.Sprintf("%s %s  ", SymbolBook, r.Code)

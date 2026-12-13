@@ -12,11 +12,21 @@ import (
 
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
+	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 )
 
 func newTestMux(c *fakeCatalog, f *fakeFetcher, logs *bytes.Buffer) *http.ServeMux {
 	mux := http.NewServeMux()
 	Register(mux, newService(c, f), slog.New(slog.NewJSONHandler(logs, nil)))
+	return mux
+}
+
+// newFallbackMux is newTestMux with Open Library as the fallback (spec 005).
+func newFallbackMux(c *fakeCatalog, f, fallback *fakeFetcher, logs *bytes.Buffer) *http.ServeMux {
+	mux := http.NewServeMux()
+	s := newService(c, f)
+	s.Fallback = fallback
+	Register(mux, s, slog.New(slog.NewJSONHandler(logs, nil)))
 	return mux
 }
 
@@ -229,4 +239,68 @@ func TestHandlerFailureLogsSourceAndISBN(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestHandlerFallback checks the answers and log lines when Open Library is consulted (spec 005
+// FR-009, FR-012).
+func TestHandlerFallback(t *testing.T) {
+	asterix := catalog.Book{Title: "Le meilleur d\u2019Asterix et Obelix - Idéfix", Authors: []string{"René Goscinny"}}
+	tests := []struct {
+		name        string
+		fallbackErr error
+		status      int
+		code        string // error code, "" on success
+		wantOL      string // open_library log attribute
+		wantOutcome string
+	}{
+		{name: "found", status: 200, wantOL: "found", wantOutcome: "fetched"},
+		{name: "not found", fallbackErr: openlibrary.ErrNotFound, status: 404, code: "not_found", wantOL: "not_found", wantOutcome: "not_found"},
+		{name: "unavailable", fallbackErr: openlibrary.ErrUnavailable, status: 503, code: "temporarily_unavailable", wantOL: "unavailable", wantOutcome: "temporary_failure"},
+		{name: "other error", fallbackErr: errors.New("boom"), status: 503, code: "temporarily_unavailable", wantOL: "unavailable", wantOutcome: "temporary_failure"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newFakeCatalog()
+			gb := &fakeFetcher{err: googlebooks.ErrNotFound}
+			ol := &fakeFetcher{book: asterix, err: tc.fallbackErr}
+			var logs bytes.Buffer
+			w := get(t, newFallbackMux(c, gb, ol, &logs), http.MethodGet, "/lookup/9782014002003")
+			if w.Code != tc.status {
+				t.Fatalf("status %d, want %d (body %s)", w.Code, tc.status, w.Body)
+			}
+			var body map[string]any
+			if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+			if tc.code != "" && body["error"] != tc.code {
+				t.Errorf("body %s, want error %s", w.Body, tc.code)
+			}
+			if tc.code == "" && (body["source"] != "open_library" || body["title"] != asterix.Title || body["lookup_count"] != float64(1)) {
+				t.Errorf("body %s", w.Body)
+			}
+			if tc.code != "" && c.writes != 0 {
+				t.Errorf("%d catalog writes after a failure, want 0", c.writes)
+			}
+			l := logLines(t, &logs)[0]
+			if l["open_library"] != tc.wantOL || l["outcome"] != tc.wantOutcome || l["source"] != "open_library" {
+				t.Errorf("log %v, want open_library=%s outcome=%s source=open_library", l, tc.wantOL, tc.wantOutcome)
+			}
+		})
+	}
+
+	t.Run("not consulted", func(t *testing.T) {
+		var logs bytes.Buffer
+		ol := &fakeFetcher{book: asterix}
+		mux := newFallbackMux(newFakeCatalog(), orwellFetcher(), ol, &logs)
+		get(t, mux, http.MethodGet, "/lookup/9780141036144") // Google Books hit
+		get(t, mux, http.MethodGet, "/lookup/9780141036144") // catalog hit
+		for _, l := range logLines(t, &logs) {
+			if _, ok := l["open_library"]; ok {
+				t.Errorf("log %v has open_library though it wasn't consulted", l)
+			}
+		}
+		if ol.calls != 0 {
+			t.Errorf("Open Library called %d times", ol.calls)
+		}
+	})
 }

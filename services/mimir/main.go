@@ -1,5 +1,6 @@
 // Command mimir looks up books by scanned barcode or ISBN, answering from a
-// local SQLite catalog and fetching unknown books from Google Books.
+// local SQLite catalog and fetching unknown books from Google Books, or from Open Library when
+// Google Books has no entry (spec 005).
 //
 // It listens on 127.0.0.1 only: it has no access control (spec FR-012, FR-014).
 package main
@@ -21,6 +22,7 @@ import (
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
 	"github.com/ph/cetautomatix/services/mimir/internal/lookup"
+	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -38,6 +40,8 @@ type config struct {
 	apiKey string
 	dbPath string
 	port   string
+	// olContact is the optional address sent to Open Library (spec 005 FR-013); never logged.
+	olContact string
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -49,6 +53,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if c.apiKey == "" {
 		return config{}, errors.New("required environment variable GOOGLE_BOOKS_API_KEY is not set")
 	}
+	contact, err := openlibrary.ValidateContact(getenv("MIMIR_OPENLIBRARY_CONTACT"))
+	if err != nil { // the message never holds the value
+		return config{}, errors.New("environment variable MIMIR_OPENLIBRARY_CONTACT is not a valid contact: " +
+			"1–254 characters, no control characters or ( ) ;")
+	}
+	c.olContact = contact
 	if c.dbPath == "" {
 		c.dbPath = "mimir.db"
 	}
@@ -90,8 +100,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 
 	mux := http.NewServeMux()
 	lookup.Register(mux, &lookup.Service{
-		Catalog: store,
-		Fetcher: &googlebooks.Client{APIKey: c.apiKey},
+		Catalog:  store,
+		Fetcher:  &googlebooks.Client{APIKey: c.apiKey},
+		Fallback: &openlibrary.Client{Contact: c.olContact},
 	}, logger)
 	srv := newServer(c.port, mux)
 
@@ -101,7 +112,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
-	logger.Info("listening", "addr", ln.Addr().String(), "catalog", c.dbPath)
+	contact := "unset" // never the address itself
+	if c.olContact != "" {
+		contact = "set"
+	}
+	logger.Info("listening", "addr", ln.Addr().String(), "catalog", c.dbPath, "open_library_contact", contact)
 
 	select {
 	case err := <-errc:

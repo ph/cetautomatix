@@ -18,6 +18,7 @@ import (
 	"github.com/ph/cetautomatix/services/mimir/client"
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
+	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 )
 
 // specPath is the API description, relative to this package (spec 004).
@@ -101,10 +102,14 @@ func lookupOperation(t *testing.T, doc *openapi3.T) *openapi3.Operation {
 // TestGeneratedClient drives the real handler through the client generated from
 // the description (spec US1): typed books and typed error codes, no manual parsing.
 func TestGeneratedClient(t *testing.T) {
-	newClient := func(t *testing.T, f *fakeFetcher) *client.ClientWithResponses {
+	newClient := func(t *testing.T, f *fakeFetcher, fallback ...*fakeFetcher) *client.ClientWithResponses {
 		t.Helper()
 		var logs bytes.Buffer
-		srv := httptest.NewServer(newTestMux(newFakeCatalog(), f, &logs))
+		mux := newTestMux(newFakeCatalog(), f, &logs)
+		if len(fallback) > 0 {
+			mux = newFallbackMux(newFakeCatalog(), f, fallback[0], &logs)
+		}
+		srv := httptest.NewServer(mux)
 		t.Cleanup(srv.Close)
 		c, err := client.NewClientWithResponses(srv.URL)
 		if err != nil {
@@ -132,6 +137,24 @@ func TestGeneratedClient(t *testing.T) {
 			if b.Title != "Nineteen Eighty-Four" || !slices.Equal(b.Authors, []string{"George Orwell"}) ||
 				b.Isbn13 != "9780141036144" || b.Source != want.source || b.LookupCount != want.count {
 				t.Errorf("lookup %d: got %+v, want source %s count %d", i+1, b, want.source, want.count)
+			}
+		}
+	})
+
+	t.Run("book from Open Library", func(t *testing.T) {
+		c := newClient(t, &fakeFetcher{err: googlebooks.ErrNotFound},
+			&fakeFetcher{book: catalog.Book{Title: "Idéfix", Authors: []string{"René Goscinny"}}})
+		for i, want := range []struct {
+			source client.BookSource
+			count  int
+		}{{client.OpenLibrary, 1}, {client.Catalog, 2}} {
+			r, err := c.LookupBookWithResponse(t.Context(), "9782014002003")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.JSON200 == nil || r.JSON200.Source != want.source || r.JSON200.LookupCount != want.count ||
+				r.JSON200.Isbn10 != "2014002002" {
+				t.Errorf("lookup %d: status %d body %s, want source %s count %d", i+1, r.StatusCode(), r.Body, want.source, want.count)
 			}
 		}
 	})
@@ -171,6 +194,8 @@ type outcomeCase struct {
 	book  catalog.Book
 	err   error
 	prime bool // look the code up once first, so the checked answer comes from the catalog
+	// fallback, when set, makes Open Library; err should then be googlebooks.ErrNotFound.
+	fallback func() *fakeFetcher
 }
 
 // outcomeCases covers every outcome of GET /lookup/{code}. TestOpenAPICoverage
@@ -184,6 +209,14 @@ var outcomeCases = []outcomeCase{
 	{name: "not found", code: "9780141036144", err: googlebooks.ErrNotFound},
 	{name: "unavailable", code: "9780141036144", err: googlebooks.ErrUnavailable},
 	{name: "rejected", code: "9780141036144", err: googlebooks.ErrRejected},
+	{name: "open library", code: "9782014002003", err: googlebooks.ErrNotFound,
+		fallback: func() *fakeFetcher {
+			return &fakeFetcher{book: catalog.Book{Title: "Idéfix", Authors: []string{"René Goscinny"}}}
+		}},
+	{name: "neither has it", code: "9791099999993", err: googlebooks.ErrNotFound,
+		fallback: func() *fakeFetcher { return &fakeFetcher{err: openlibrary.ErrNotFound} }},
+	{name: "open library unavailable", code: "9782014002003", err: googlebooks.ErrNotFound,
+		fallback: func() *fakeFetcher { return &fakeFetcher{err: openlibrary.ErrUnavailable} }},
 }
 
 // answer runs one case and returns the recorded answer.
@@ -191,6 +224,9 @@ func (c outcomeCase) answer(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
 	var logs bytes.Buffer
 	mux := newTestMux(newFakeCatalog(), &fakeFetcher{book: c.book, err: c.err}, &logs)
+	if c.fallback != nil {
+		mux = newFallbackMux(newFakeCatalog(), &fakeFetcher{book: c.book, err: c.err}, c.fallback(), &logs)
+	}
 	if c.prime {
 		get(t, mux, http.MethodGet, "/lookup/"+c.code)
 	}
