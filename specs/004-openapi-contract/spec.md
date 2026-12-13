@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-12-13)
 
 **Input**: User description: "I want to add openapi to describe how the api work so I can build
 client for it"
