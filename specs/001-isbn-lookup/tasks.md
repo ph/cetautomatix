@@ -124,7 +124,7 @@ Books down each get the contract's answer; the catalog is unchanged.
 
 - [X] T025 Run the full gates on the top layer: `go build ./...`, `go vet ./...`, `go test -race ./...`, `golangci-lint run`, `govulncheck ./...`
 - [ ] T026 Run quickstart.md end to end with a real Google Books key (rows a–k) and note the results
-- [ ] T027 [P] Check every spec acceptance scenario and FR-001–FR-014 against the code one by one, and record the result for the PR descriptions (constitution III)
+- [X] T027 [P] Check every spec acceptance scenario and FR-001–FR-014 against the code one by one, and record the result for the PR descriptions (constitution III)
 - [ ] T028 [P] Review the logs from T026: no API key, no response bodies, one line per lookup (constitution V)
 
 ---

@@ -42,10 +42,13 @@ const (
 	SourceGoogleBooks Source = "google_books"
 )
 
-// Result is a successful lookup.
+// Result is the outcome of a lookup. On success it holds the book. On failure,
+// ISBN13 is set once the code parsed as a book, and Source names the step that
+// failed, so the failure can be logged and traced.
 type Result struct {
 	Book   catalog.Book
 	Source Source
+	ISBN13 string
 }
 
 // Service runs lookups.
@@ -71,20 +74,20 @@ func (s *Service) Lookup(ctx context.Context, raw string) (Result, error) {
 
 	b, ok, err := s.Catalog.Increment(ctx, code.ISBN13, now())
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return Result{ISBN13: code.ISBN13, Source: SourceCatalog}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	if ok {
-		return Result{Book: b, Source: SourceCatalog}, nil
+		return Result{Book: b, Source: SourceCatalog, ISBN13: code.ISBN13}, nil
 	}
 
 	fetched, err := s.Fetcher.Lookup(ctx, code)
 	if err != nil {
-		return Result{}, err
+		return Result{ISBN13: code.ISBN13, Source: SourceGoogleBooks}, err
 	}
 	fetched.ISBN13, fetched.ISBN10 = code.ISBN13, code.ISBN10
 	b, err = s.Catalog.InsertOrIncrement(ctx, fetched, now())
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return Result{ISBN13: code.ISBN13, Source: SourceCatalog}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	return Result{Book: b, Source: SourceGoogleBooks}, nil
+	return Result{Book: b, Source: SourceGoogleBooks, ISBN13: code.ISBN13}, nil
 }

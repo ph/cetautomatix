@@ -3,6 +3,7 @@ package lookup
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -176,5 +177,43 @@ func TestLookupErrors(t *testing.T) {
 				t.Errorf("%d catalog writes, want 0", c.writes)
 			}
 		})
+	}
+}
+
+// TestConcurrentFirstLookupsRealCatalog runs 100 lookups of one new ISBN at the
+// same moment through the real SQLite catalog (spec US2.4, SC-003).
+func TestConcurrentFirstLookupsRealCatalog(t *testing.T) {
+	store, err := catalog.Open(context.Background(), filepath.Join(t.TempDir(), "mimir.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	f := orwellFetcher()
+	s := &Service{Catalog: store, Fetcher: f, Now: func() time.Time { return testNow }}
+
+	const n = 100
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for range n {
+		wg.Go(func() {
+			if _, err := s.Lookup(context.Background(), "9780141036144"); err != nil {
+				errs <- err
+			}
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("Lookup: %v", err)
+	}
+	got, err := s.Lookup(context.Background(), "9780141036144")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Book.LookupCount != n+1 || got.Source != SourceCatalog {
+		t.Errorf("count %d source %s, want %d from catalog", got.Book.LookupCount, got.Source, n+1)
+	}
+	if f.calls < 1 || f.calls > n {
+		t.Errorf("Google Books called %d times, want 1..%d", f.calls, n)
 	}
 }

@@ -56,6 +56,12 @@ func outcome(err error) (name string, status int, code string) {
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// ServeMux sends HEAD to GET routes too; a HEAD must not count as a lookup.
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
+	}
 	start := time.Now()
 	raw := r.PathValue("code")
 	res, err := h.service.Lookup(r.Context(), raw)
@@ -63,13 +69,21 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	attrs := []slog.Attr{}
 	var status int
 	if err != nil {
-		name, st, code := outcome(err)
+		name, st, errCode := outcome(err)
 		status = st
-		attrs = append(attrs, slog.String("code", logCode(raw)), slog.String("outcome", name))
+		code := res.ISBN13
+		if code == "" {
+			code = logCode(raw)
+		}
+		attrs = append(attrs, slog.String("code", code))
+		if res.Source != "" {
+			attrs = append(attrs, slog.String("source", string(res.Source)))
+		}
+		attrs = append(attrs, slog.String("outcome", name))
 		if st >= 500 || st == http.StatusNotFound {
 			attrs = append(attrs, slog.String("reason_detail", err.Error()))
 		}
-		writeJSON(w, status, map[string]string{"error": code})
+		writeJSON(w, status, map[string]string{"error": errCode})
 	} else {
 		status = http.StatusOK
 		name := "catalog_hit"
