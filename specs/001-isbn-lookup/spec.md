@@ -197,10 +197,11 @@ ISBN while Google Books is unreachable; each gets a different, documented answer
 
 - The catalog is the service's own SQL database, as the description says; which database and how
   it is hosted is decided in the plan.
-- The service calls Google Books with the owner's key when one is configured, and without a key
-  otherwise. Without a key, Google applies a limit per network address, which is enough for light
-  use from one machine; a key's free limit (about 1,000 requests a day) covers the expected volume
-  of first-time lookups, tens to hundreds a day.
+- The service calls Google Books with the owner's own key, and refuses to start without one.
+  Calls without a key share one daily limit with every other keyless caller and are often refused
+  (a test on 2026-12-13 got "quota exceeded"); a key's free limit (about 1,000 requests a day)
+  covers the expected volume of first-time lookups, tens to hundreds a day. (Corrected after
+  approval: the approved text said a key was optional.)
 - The MVP runs on the owner's own machine, together with its catalog. Deploying it to a server or
   the cloud is out of scope; doing so later needs access control and rate limiting first.
 - Accepted risk: because there is no limit (FR-012), a script on the owner's machine that looks up
