@@ -52,6 +52,19 @@ nix_fmt() {
 	fi
 }
 
+# gate_cmd runs the tool behind one gate.
+gate_cmd() {
+	case $1 in
+	go-build) go build ./... ;;
+	go-vet) go vet ./... ;;
+	go-test) go test -race -count=1 ./... ;;
+	golangci-lint) golangci-lint run ;;
+	govulncheck) govulncheck ./... ;;
+	nix-fmt) nix_fmt ;;
+	statix) statix check . ;;
+	esac
+}
+
 # run_gate runs one gate and reports its result. It returns 1 when the gate failed.
 run_gate() {
 	gate=$1
@@ -65,16 +78,7 @@ run_gate() {
 		fi
 		;;
 	esac
-	case $gate in
-	go-build) go build ./... ;;
-	go-vet) go vet ./... ;;
-	go-test) go test -race -count=1 ./... ;;
-	golangci-lint) golangci-lint run ;;
-	govulncheck) govulncheck ./... ;;
-	nix-fmt) nix_fmt ;;
-	statix) statix check . ;;
-	esac
-	if [ $? -eq 0 ]; then
+	if gate_cmd "$gate"; then
 		echo "$gate: passed"
 		summary "$gate" "passed"
 		return 0
@@ -85,6 +89,7 @@ run_gate() {
 }
 
 if [ $# -eq 0 ] || { [ $# -eq 1 ] && [ "$1" = all ]; }; then
+	# shellcheck disable=SC2086 # split the gate list into arguments
 	set -- $GATES
 fi
 for gate in "$@"; do
