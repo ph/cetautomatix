@@ -29,6 +29,7 @@
           config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude-code" ];
         };
         inherit (pkgs) lib;
+        stdenv = pkgs.stdenv; # throwaway: statix W04
         pkgsUnstable = nixpkgs-unstable.legacyPackages.${system};
 
         # gh only discovers extensions under $XDG_DATA_HOME/gh/extensions, not on
