@@ -389,11 +389,15 @@ reachable on 127.0.0.1:8080" within 10 s, exit 1.
   Record the versions in tasks.md.
 
   > Done: "Your code is affected by 0 vulnerabilities." The Charm modules are bubbletea v2.3.0, bubbles v2.2.2 and lipgloss v2.1.1. govulncheck also lists two `golang.org/x/text` v0.14.0 advisories (GO-2026-6629, GO-2026-5970) in a module trunk already requires; the code doesn't reach them, and this feature doesn't change that module.
-- [ ] T029 Run `nix develop .#ci -c scripts/check` on each layer before pushing. CI passes on
+- [X] T029 Run `nix develop .#ci -c scripts/check` on each layer before pushing. CI passes on
   every PR.
-- [ ] T030 Conformance (constitution III): a table in the layer-3 PR covering US1 scenarios 1–6,
+
+  > Done: all 8 gates passed locally on each layer, and `ci` passed on #134 (1 min 3 s), #135 (56 s), #136 (1 min 8 s) and #137 (1 min 17 s).
+- [X] T030 Conformance (constitution III): a table in the layer-3 PR covering US1 scenarios 1–6,
   US2 1–3, US3 1–3, every edge case, FR-001–FR-014 and SC-001–SC-006. Give each item its
   evidence: a test name, a quickstart row, or a live check.
+
+  > Done: the conformance table is in #137. Every item is met except SC-006 (first use needs only the help), which waits for the owner's first session.
 - [X] T031 Record the results (live checks, SC-001 timing, versions) in
   `specs/003-scan-cli/tasks.md` and `quickstart.md` on `cli/3-records`.
 
