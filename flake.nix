@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    # Only for tools that need newer versions than stable (gh, gh-stack).
+    # Only for tools that need newer versions than stable (gh, gh-stack, spec-kit).
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     claude-code.url = "github:sadjow/claude-code-nix";
@@ -57,6 +57,7 @@
             tflint # terraform linting.
             ghWithExtensions # GitHub cli (PRs, checks) + gh-stack for stacked PRs.
             pkgs.claude-code # use explicit pkgs so it doesn't collide with input.
+            pkgsUnstable.spec-kit # `specify` CLI (github/spec-kit); stable is too old.
 
             # Nix formatting and lint; `nix fmt` runs the formatter output.
             nixfmt
