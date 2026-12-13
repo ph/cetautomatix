@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-12-13)
 
 **Input**: User description: "I want to add a cli tool that will push the read code to the api, I
 should be able to specific the code with arguments or start the process that will read code from
