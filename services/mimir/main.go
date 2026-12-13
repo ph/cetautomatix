@@ -21,6 +21,7 @@ import (
 
 	"github.com/ph/cetautomatix/services/mimir/internal/catalog"
 	"github.com/ph/cetautomatix/services/mimir/internal/googlebooks"
+	"github.com/ph/cetautomatix/services/mimir/internal/guard"
 	"github.com/ph/cetautomatix/services/mimir/internal/lookup"
 	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 )
@@ -104,12 +105,19 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		Fetcher:  &googlebooks.Client{APIKey: c.apiKey},
 		Fallback: &openlibrary.Client{Contact: c.olContact},
 	}, logger)
-	srv := newServer(c.port, mux)
+	srv := newServer(c.port, nil)
 
 	ln, err := net.Listen("tcp", srv.Addr)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	// The guard needs the real port (MIMIR_PORT may be 0) to recognise mimir's own address.
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		_ = ln.Close()
+		return fmt.Errorf("listen address: %w", err)
+	}
+	srv.Handler = guard.New(mux, port, logger)
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	contact := "unset" // never the address itself

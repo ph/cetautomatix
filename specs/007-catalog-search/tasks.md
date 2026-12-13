@@ -36,7 +36,7 @@ first.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `services/mimir/internal/guard/doc.go`: "Package guard refuses requests that
+- [X] T001 Create `services/mimir/internal/guard/doc.go`: "Package guard refuses requests that
   could come from another web site through the owner's browser: a foreign Host (DNS rebinding)
   or a request the browser marks as cross-site (spec 007 FR-009)."
 
@@ -47,7 +47,7 @@ first.
 **Purpose**: FR-009 for every request mimir serves. It closes today's hole, where any site's
 `<img src=http://127.0.0.1:8080/lookup/…>` raises lookup counts.
 
-- [ ] T002 Write `services/mimir/internal/guard/guard.go` (research R6, data-model "Guard
+- [X] T002 Write `services/mimir/internal/guard/guard.go` (research R6, data-model "Guard
   decision"): `func New(next http.Handler, port string, logger *slog.Logger) http.Handler`.
   - **Allowed hosts**: exactly `localhost:<port>`, `127.0.0.1:<port>` and `[::1]:<port>`,
     compared case-insensitively on the host name. `r.Host` must equal one of them. Otherwise
@@ -66,12 +66,12 @@ first.
     - limit the logged path to 64 bytes with control characters removed, as the lookup handler
       does for codes.
   - It never adds CORS headers.
-- [ ] T003 Wire it in `services/mimir/main.go`.
+- [X] T003 Wire it in `services/mimir/main.go`.
   - In `run`, after `net.Listen`, take the actual port from `ln.Addr()` (so `MIMIR_PORT=0` in
     tests works).
   - Set `srv.Handler = guard.New(mux, port, logger)` before `srv.Serve(ln)`.
   - `newServer` keeps building the server; only the handler is set later.
-- [ ] T004 Write `services/mimir/internal/guard/guard_test.go`, a table over
+- [X] T004 Write `services/mimir/internal/guard/guard_test.go`, a table over
   `httptest.NewRequest` with a handler that records whether it was called.
   - **Passes**:
     - Host `127.0.0.1:8099`, `localhost:8099`, `LOCALHOST:8099`, `[::1]:8099`, with no
@@ -97,7 +97,7 @@ first.
     - exactly one JSON log line with that reason;
     - no log line contains `evil.example`, a query marker `q=SECRET`, or the Origin value.
   - **Run with `-race`.**
-- [ ] T005 Extend `services/mimir/main_test.go`'s `TestRunServesAndStops`.
+- [X] T005 Extend `services/mimir/main_test.go`'s `TestRunServesAndStops`.
   - A request to `http://127.0.0.1:<port>/lookup/12345` with `Sec-Fetch-Site: cross-site`
     answers 403.
   - The same request without it still answers 400.

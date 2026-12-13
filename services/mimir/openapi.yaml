@@ -15,6 +15,10 @@ info:
       parse.
     - Any path other than /lookup/{code} gets 404 with a short text/plain body that clients must
       not parse. On /lookup/{code}, 404 is always the JSON not_found answer.
+    - Every request is refused with 403 and a short text/plain body that clients must not
+      parse when its Host isn't localhost, 127.0.0.1 or [::1] with mimir's port, or when a
+      browser marks it as sent by another site (spec 007 FR-009). Tools that aren't browsers
+      are unaffected.
 servers:
   - url: http://127.0.0.1:8080
 paths:
