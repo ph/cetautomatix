@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Sixel is named because the owner asked for it; it is the user-visible capability that decides whether covers appear, not an implementation choice. Image formats and size limits are stated as user-facing limits.
-- Two defaults for the owner to confirm, recorded under Assumptions: one cover at a time for the latest book, beside the list; covers on by default where supported, with an option to turn them off.
+- Picture protocols (sixel, Kitty, iTerm2) are named because they decide, for the user, whether covers appear; the owner chose all three over sixel only (2026-12-13). No library, code structure or endpoint is specified.
+- Owner decisions recorded under Assumptions: one cover for the latest book beside the list; covers on by default with an auto/on/off option; NO_COLOR turns covers off in automatic mode.
