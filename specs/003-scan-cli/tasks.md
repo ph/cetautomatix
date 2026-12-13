@@ -43,7 +43,7 @@ their mapping and `run()`. Priority still decides the order of the phases below.
 
   Check that `govulncheck ./...` reports no findings. Justification (Principle IV, already in
   plan.md): the owner asked for Bubble Tea, and the standard library has no terminal UI.
-- [ ] T002 [P] Create `cmd/mimir-cli/main.go`:
+- [X] T002 [P] Create `cmd/mimir-cli/main.go`:
   - `package main`, with a doc comment: "Command mimir-cli sends scanned or typed codes to
     mimir and shows each book (spec 003)."
   - `func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)) }`.
@@ -56,7 +56,7 @@ their mapping and `run()`. Priority still decides the order of the phases below.
 
 **⚠️ No story work starts until T003–T008 pass.**
 
-- [ ] T003 Write `cmd/mimir-cli/internal/scan/scan.go`, as in data-model.md and research R3.
+- [X] T003 Write `cmd/mimir-cli/internal/scan/scan.go`, as in data-model.md and research R3.
   - **Types**:
     - `Result{Code string; Book *client.Book; Failure *Failure}`, with exactly one of `Book`
       and `Failure` set.
@@ -98,7 +98,9 @@ their mapping and `run()`. Priority still decides the order of the phases below.
   - **`func NewClient(port int) (*client.ClientWithResponses, error)`** uses the base URL
     `http://127.0.0.1:<port>` and `client.WithHTTPClient(&http.Client{Timeout:
     LookupTimeout})`.
-- [ ] T004 Add row text to `cmd/mimir-cli/internal/scan/scan.go` (research R7). `func Row(r
+
+  > Done. Deviation: the client gets a plain `http.Client{}` and the 10 s limit comes only from the per-lookup context, so a timeout always classifies as `Timeout` (an `http.Client.Timeout` error does not wrap `context.DeadlineExceeded`). `classify` also maps a `net.Error` with `Timeout()` to `Timeout`. `Summary` and `Found` were added here so every mode shares them.
+- [X] T004 Add row text to `cmd/mimir-cli/internal/scan/scan.go` (research R7). `func Row(r
   Result, port int, width int) string` returns:
   - for a book: `✓ <code>  <title> — <authors joined by ", ">  ·  #<lookup_count>  ·  <new |
     in catalog>`. Use `new` when `source == google_books`. An empty title becomes "(untitled)";
@@ -106,7 +108,7 @@ their mapping and `run()`. Priority still decides the order of the phases below.
   - for a failure: `✗ <code>  <message>`.
   - If `width > 0`, cut the title with `…` so the row fits within `width` runes. `width == 0`
     means no limit, for plain output.
-- [ ] T005 Write `cmd/mimir-cli/internal/scan/scan_test.go` (research R8).
+- [X] T005 Write `cmd/mimir-cli/internal/scan/scan_test.go` (research R8).
   - **Fixtures**: load `../../../../services/mimir/openapi.yaml` with kin-openapi. Serve each
     response's `example` from `httptest` at the matching status, so the fixtures come from the
     contract.
@@ -122,7 +124,9 @@ their mapping and `run()`. Priority still decides the order of the phases below.
     - a 33-byte code → Invalid, and the server received no request.
   - **`Row`**: a book row, a failure row, truncation at width 30 that ends in "…", and a book
     with no authors.
-- [ ] T006 Write the command skeleton in `cmd/mimir-cli/run.go` (contracts/cli.md).
+
+  > Done. The fixture server lives in `cmd/mimir-cli/internal/mimirtest` (imported only by tests), so `run_test.go` reuses it. It validates `openapi.yaml`, serves each response's example, and records the codes it receives.
+- [X] T006 Write the command skeleton in `cmd/mimir-cli/run.go` (contracts/cli.md).
   - `func run(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(string)
     string) int`.
   - `flag.NewFlagSet("mimir-cli", flag.ContinueOnError)` with `-port` (int, default 8080) and a
@@ -142,9 +146,11 @@ their mapping and `run()`. Priority still decides the order of the phases below.
     notice to stderr and return 2. Replace that in T016.
   - Exit code constants: `exitOK = 0`, `exitFailed = 1`, `exitUsage = 2`, `exitInterrupted =
     130`.
-- [ ] T007 Write `cmd/mimir-cli/run_test.go` for the skeleton: `-h` → 0 with "quit" and "-port"
+
+  > Done. Deviation: `run(args, stdin, stdout, stderr)` takes no `getenv`; nothing reads the environment directly (Bubble Tea v2 reads `NO_COLOR` itself). `chooseMode` was extracted here already.
+- [X] T007 Write `cmd/mimir-cli/run_test.go` for the skeleton: `-h` → 0 with "quit" and "-port"
   in stdout; `-bogus`, `-port 0`, `-port 70000` and `-port x` → 2.
-- [ ] T008 [P] Update `CLAUDE.md` Layout:
+- [X] T008 [P] Update `CLAUDE.md` Layout:
   - add a "Tools:" list with `cmd/mimir-cli`: "sends scanned or typed codes to mimir and shows
     each book; `go run ./cmd/mimir-cli` for a session, or pass codes / pipe them in; `-port`
     if mimir isn't on 8080. Spec: `specs/003-scan-cli/`.";
@@ -267,10 +273,12 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
     - If `Run` fails, print the error to stderr and return 1.
   - **Plain session**: `signal.Notify(sigs, os.Interrupt)`, then `plain.Run(...)`, and return
     its code.
-- [ ] T017 [US1] Extend `cmd/mimir-cli/run_test.go`: run() with `stdin` an `*os.File` that is a
+- [X] T017 [US1] Extend `cmd/mimir-cli/run_test.go`: run() with `stdin` an `*os.File` that is a
   terminal can't be faked portably, so test the mode-selection function separately:
   - extract `chooseMode(nArgs int, stdinTTY, stdoutTTY bool) mode`;
   - table-test all 4 rows of contracts/cli.md "Modes".
+
+  > Done early, in layer 1: `TestChooseMode` covers all 4 rows of contracts/cli.md "Modes", plus arguments with a pipe and piped input with redirected output.
 - [ ] T018 [US1] Manual check in a real terminal (quickstart §4 rows i–n) against mimir running
   with the real key:
   - three quick scans, one invalid;
@@ -295,7 +303,7 @@ an exit status a script can use (spec US2, FR-002, FR-011, FR-012).
 **Independent Test**: `mimir-cli 9780141036144 123` prints the book, then "✗ 123 not a valid
 barcode", and exits 1 (quickstart §2–3).
 
-- [ ] T020 [US2] Implement argument mode in `cmd/mimir-cli/run.go`.
+- [X] T020 [US2] Implement argument mode in `cmd/mimir-cli/run.go`.
   - `ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)`.
   - For each argument in order: `scan.Lookup(ctx, c, scan.Normalize(arg))`, then print
     `scan.Row(r, port, 0)` to stdout.
@@ -303,11 +311,11 @@ barcode", and exits 1 (quickstart §2–3).
   - At the end, print the summary `scanned N · found F · failed X` to stderr. Return 0 if every
     code is a book, otherwise 1.
   - Empty arguments after trimming are skipped and not counted.
-- [ ] T021 [US2] Implement piped mode in `cmd/mimir-cli/run.go`, the same as argument mode but
+- [X] T021 [US2] Implement piped mode in `cmd/mimir-cli/run.go`, the same as argument mode but
   with codes read one per line by `bufio.Scanner` from stdin until EOF or a `q`/`quit` line
   (any case). Skip empty lines without counting them. Use the same signal handling, summary and
   exit codes.
-- [ ] T022 [US2] Extend `cmd/mimir-cli/run_test.go` with an `httptest` server serving
+- [X] T022 [US2] Extend `cmd/mimir-cli/run_test.go` with an `httptest` server serving
   openapi.yaml's examples (reuse a helper shared with scan_test, or a small copy). Point run()
   at it with `-port <its port>`. Cover:
   - args `[book]` → stdout is exactly one line starting with "✓ 9780141036144", stderr has the
@@ -316,8 +324,10 @@ barcode", and exits 1 (quickstart §2–3).
   - stdin `"book\n\n  123  \nq\nbook\n"` (a `strings.Reader`, so not a terminal) → exactly 2
     stdout lines, stderr `scanned 2 · found 1 · failed 1`, exit 1;
   - stdout contains no ESC (`\x1b`) bytes in either mode.
-- [ ] T023 [US2] Live check (quickstart §2 rows a–f, §3 rows g–h) against mimir with the real key
+- [X] T023 [US2] Live check (quickstart §2 rows a–f, §3 rows g–h) against mimir with the real key
   (never printed). Record the results in tasks.md.
+
+  > Done 2026-12-13 against mimir on `MIMIR_PORT=8099` with the real key (never printed). a: `✓ 9780141036144  Nineteen Eighty Four — George Orwell  ·  #1  ·  new`, exit 0. b: book `#2 · in catalog` then `✗ 123  not a valid barcode`, exit 1. c: `-port 0`, `-port x`, `-bogus` → reason + usage on stderr, exit 2. d: `-h` usage on stdout, exit 0. e: `not a book`, `book not found`, exit 1. f: 40-digit code → `not a valid barcode`, exit 1, absent from mimir's log. g: 2 lines, stderr `scanned 2 · found 1 · failed 1`, exit 1. h: `out.txt` 1 line, 0 ESC bytes. mimir's log: 8 lookups (exactly the codes sent), key 0 times.
 
 **Checkpoint**: US2 is done. It is scriptable.
 
@@ -331,16 +341,18 @@ or a raw error (spec US3, FR-007, FR-009, SC-003, SC-004).
 **Independent Test**: stop mimir, run `mimir-cli 9780141036144`, and get "mimir is not
 reachable on 127.0.0.1:8080" within 10 s, exit 1.
 
-- [ ] T024 [US3] Extend `cmd/mimir-cli/run_test.go`:
+- [X] T024 [US3] Extend `cmd/mimir-cli/run_test.go`:
   - with `-port` set to a closed port, run() prints "✗ 9780141036144  mimir is not reachable on
     127.0.0.1:<port>" and returns 1 in well under 10 s;
   - with a server answering 503 `temporarily_unavailable`, the row says "try again later";
   - with a server answering 500, the row says "check mimir's log or its Google Books key".
-- [ ] T025 [US3] Check that no row anywhere contains raw error text (SC-003). In scan_test,
+- [X] T025 [US3] Check that no row anywhere contains raw error text (SC-003). In scan_test,
   assert that for every reason, `Message` contains none of "dial tcp", "context deadline",
   "EOF" or "json:".
-- [ ] T026 [US3] Live check (quickstart §5 rows o–p): mimir stopped → unreachable within 10 s;
+- [X] T026 [US3] Live check (quickstart §5 rows o–p): mimir stopped → unreachable within 10 s;
   mimir on `MIMIR_PORT=8099` with `-port 8099` → works. Record the results.
+
+  > Done 2026-12-13. o: mimir stopped → `mimir is not reachable on 127.0.0.1:8099` in 0.006 s, exit 1; with nothing on 8080, the default port gives the same with `:8080`. A listener that never answers → `mimir did not answer within 10 s` after 10.02 s, exit 1. p: every row of T023 ran with `-port 8099`. Also: Ctrl+C while waiting for piped input → summary, exit 130; Ctrl+C mid-lookup in argument mode → `✗ … cancelled`, summary, exit 130.
 
 **Checkpoint**: US3 is done.
 
