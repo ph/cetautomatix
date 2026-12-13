@@ -3,13 +3,14 @@
 ## Usage
 
 ```text
-mimir-cli [-port N] [code ...]
+mimir-cli [-port N] [-covers MODE] [code ...]
 mimir-cli -h
 ```
 
 | Flag | Default | Rule |
 |---|---|---|
 | `-port N` | `8080` | mimir's port on 127.0.0.1; integer 1–65535, otherwise misuse |
+| `-covers MODE` | `auto` | book covers in the interactive session: `auto`, `on` or `off` (spec 006, [cli-covers.md](../../006-cli-covers/contracts/cli-covers.md)); any other value is misuse |
 | `-h`, `-help` | — | prints usage (both modes, how to quit, `-port`) to stdout, exit 0 |
 
 Host is always 127.0.0.1 (spec FR-010).
