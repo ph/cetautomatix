@@ -29,10 +29,10 @@ belongs to (plan.md, Stacked PRs). Commit on that layer's branch, then run
 
 **Purpose**: the Go module, lint config and layout notes; the repo has no Go code yet.
 
-- [ ] T001 Create the stack: `gh stack init mimir/1-barcode` from the feature branch, then `go mod init github.com/ph/cetautomatix` with `go 1.26` in `go.mod`
-- [ ] T002 [P] Add `.golangci.yml` (version "2"; linters: default standard plus `gosec`, `misspell`; formatters: `gofmt`, `goimports`)
-- [ ] T003 [P] Add a Layout section and the mimir run command to `CLAUDE.md`: one module at the root, services in `services/<name>/`, private code in `services/<name>/internal/`, run with `go run ./services/mimir`
-- [ ] T004 [P] Add Go entries to `.gitignore` (`*.test`, `*.out`) and `mimir.db*` (the local catalog and its WAL files)
+- [X] T001 Create the stack: `gh stack init mimir/1-barcode` from the feature branch, then `go mod init github.com/ph/cetautomatix` with `go 1.26` in `go.mod`
+- [X] T002 [P] Add `.golangci.yml` (version "2"; linters: default standard plus `gosec`, `misspell`; formatters: `gofmt`, `goimports`)
+- [X] T003 [P] Add a Layout section and the mimir run command to `CLAUDE.md`: one module at the root, services in `services/<name>/`, private code in `services/<name>/internal/`, run with `go run ./services/mimir`
+- [X] T004 [P] Add Go entries to `.gitignore` (`*.test`, `*.out`) and `mimir.db*` (the local catalog and its WAL files)
 
 ---
 
@@ -42,10 +42,10 @@ belongs to (plan.md, Stacked PRs). Commit on that layer's branch, then run
 
 **⚠️ CRITICAL**: no user story work can begin until this phase is complete.
 
-- [ ] T005 Write table tests in `M/internal/barcode/barcode_test.go` for every shape in research R2: ISBN-10 with `X` and `x` (`080442957X`); ISBN-10 → ISBN-13 (`0141036141` → `9780141036144`); EAN-13 978/979 → book; 979 book has empty ISBN10; EAN-13 other prefix → other; 12-digit UPC (`883929247318`) → other; 15/18 digits (`978014103614451299`) → first 13 digits; 14/17 digits → first 12 digits; hyphens and spaces stripped; wrong check digit, letters, `ISBN ` prefix, empty, and more than 32 characters → invalid
-- [ ] T006 Implement `Parse(s string) (Code, error)` in `M/internal/barcode/barcode.go`: `Code{Kind (Book|Other), ISBN13, ISBN10}`, `ErrInvalid`; length > 32 rejected before any other work; mod-11 for ISBN-10, mod-10 for EAN-13/UPC-A
-- [ ] T007 Add `FuzzParse` in `M/internal/barcode/barcode_test.go`: `Parse` never panics, and every `Book` result has a 13-digit `ISBN13` with a valid check digit
-- [ ] T008 Run the gates for layer 1 (`go build`, `go vet`, `go test -race`, `golangci-lint run`, `govulncheck ./...`) and commit
+- [X] T005 Write table tests in `M/internal/barcode/barcode_test.go` for every shape in research R2: ISBN-10 with `X` and `x` (`080442957X`); ISBN-10 → ISBN-13 (`0141036141` → `9780141036144`); EAN-13 978/979 → book; 979 book has empty ISBN10; EAN-13 other prefix → other; 12-digit UPC (`883929247318`) → other; 15/18 digits (`978014103614451299`) → first 13 digits; 14/17 digits → first 12 digits; hyphens and spaces stripped; wrong check digit, letters, `ISBN ` prefix, empty, and more than 32 characters → invalid
+- [X] T006 Implement `Parse(s string) (Code, error)` in `M/internal/barcode/barcode.go`: `Code{Kind (Book|Other), ISBN13, ISBN10}`, `ErrInvalid`; length > 32 rejected before any other work; mod-11 for ISBN-10, mod-10 for EAN-13/UPC-A
+- [X] T007 Add `FuzzParse` in `M/internal/barcode/barcode_test.go`: `Parse` never panics, and every `Book` result has a 13-digit `ISBN13` with a valid check digit
+- [X] T008 Run the gates for layer 1 (`go build`, `go vet`, `go test -race`, `golangci-lint run`, `govulncheck ./...`) and commit
 
 **Checkpoint**: codes parse; the user story phases can begin.
 
