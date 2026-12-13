@@ -251,11 +251,11 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
 
 ### The page (layer 3)
 
-- [ ] T015 [US1] Add Node to the dev environment in `flake.nix`.
+- [X] T015 [US1] Add Node to the dev environment in `flake.nix`.
   - Add `pkgs.nodejs_24` to `gateTools`, so both shells get it.
   - Run `nix fmt`; `statix check .` and `deadnix .` stay clean.
   - Check that `nix develop .#ci -c node --version` prints `v24.22.3`.
-- [ ] T016 [US1] Scaffold `services/mimir/web/` (research R1, R2).
+- [X] T016 [US1] Scaffold `services/mimir/web/` (research R1, R2).
   - `go.mod` containing only `module ignore` and a comment line explaining why
     (`node_modules` must not be seen by `go ./...`).
   - `package.json`:
@@ -284,20 +284,20 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
   - `.prettierrc` (`{}`) and `.prettierignore` (`node_modules`, `../internal/webui/dist`,
     `src/api/schema.d.ts`).
   - `.gitignore` (`node_modules`).
-- [ ] T017 [US1] Add shadcn/ui.
+- [X] T017 [US1] Add shadcn/ui.
   - Run `npx shadcn@latest init` (Vite, TypeScript, neutral base colour, CSS variables) in
     `services/mimir/web`, which writes `components.json`, `src/lib/utils.ts` and
     `src/index.css`.
   - Then run `npx shadcn@latest add input card alert skeleton`, which adds them under
     `src/components/ui/`.
   - Read every generated file before committing. Remove anything the four components don't use.
-- [ ] T018 [US1] Write `services/mimir/web/eslint.config.js`:
+- [X] T018 [US1] Write `services/mimir/web/eslint.config.js`:
   - `typescript-eslint` recommended type-checked;
   - `eslint-plugin-react-hooks` `recommended`, which carries the React Compiler rules;
   - a `no-restricted-syntax` rule forbidding the JSX attribute `dangerouslySetInnerHTML`
     (FR-010);
   - ignores `node_modules`, `src/api/schema.d.ts` and the build output.
-- [ ] T019 [US1] Run `npm run gen:api` to generate `services/mimir/web/src/api/schema.d.ts`.
+- [X] T019 [US1] Run `npm run gen:api` to generate `services/mimir/web/src/api/schema.d.ts`.
   Then write `src/api/search.ts`:
   - `type SearchResult = components["schemas"]["SearchResult"]`;
   - `async function search(q: string, signal: AbortSignal): Promise<SearchResult>`:
@@ -307,11 +307,11 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     - status 200 → parsed body;
     - anything else (network error, 503, a timeout, unexpected JSON) → throw `Unreachable`;
     - the caller's own abort rethrows as an `AbortError` and is ignored.
-- [ ] T020 [P] [US1] Write `src/components/Cover.tsx`.
+- [X] T020 [P] [US1] Write `src/components/Cover.tsx`.
   - Render `<img src referrerPolicy="no-referrer" loading="lazy" alt={title}>` only when
     `url.startsWith("https://")`.
   - Otherwise, or on `onError`, render a lucide `BookOpen` placeholder in a 64×96 box.
-- [ ] T021 [P] [US1] Write `src/components/BookCard.tsx` (contracts/page.md):
+- [X] T021 [P] [US1] Write `src/components/BookCard.tsx` (contracts/page.md):
   - a shadcn `Card` with `Cover`;
   - title, or `(untitled)`;
   - subtitle when present;
@@ -319,7 +319,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
   - one line holding publisher · date · `ISBN <isbn13>` · `looked up N time(s)`, leaving out
     missing parts.
   - All values are rendered as text.
-- [ ] T022 [US1] Write `src/App.tsx` and `src/main.tsx` (research R8, contracts/page.md "What
+- [X] T022 [US1] Write `src/App.tsx` and `src/main.tsx` (research R8, contracts/page.md "What
   the owner sees").
   - A shadcn `Input`, autofocused, `type="search"`, `aria-label="Search the catalog"`.
   - The query is cut to 200 characters, with the notice shown.
@@ -331,7 +331,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
   - Initial load sends `q=""` for the size.
   - Layout: a single column, max width 48 rem, readable at 400 px.
   - No router, no global state.
-- [ ] T023 [US1] Write `services/mimir/web/src/App.test.tsx` and `BookCard.test.tsx`, with
+- [X] T023 [US1] Write `services/mimir/web/src/App.test.tsx` and `BookCard.test.tsx`, with
   Vitest, Testing Library and `user-event`, fake timers, and `fetch` stubbed with `vi.fn`.
   - Opening shows `N books in the catalog`; an empty catalog shows its message.
   - Typing `ide` sends no request before 300 ms, and exactly one after. Enter sends at once.
@@ -347,7 +347,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     text, and the DOM contains no `script` or `b` element from it.
   - SC-008: an `https` cover renders `<img referrerpolicy="no-referrer">`. An `http:` or
     `javascript:` cover renders the placeholder and no `img`.
-- [ ] T024 [US1] Write `services/mimir/internal/webui/webui.go` (research R7, contracts/page.md
+- [X] T024 [US1] Write `services/mimir/internal/webui/webui.go` (research R7, contracts/page.md
   "Response headers").
   - `//go:embed all:dist` with `var dist embed.FS`.
   - `func Register(mux *http.ServeMux)`:
@@ -363,7 +363,7 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     `/assets/missing.js` give 404; `/other` is still the plain-text 404.
   - Run `npm run build`, which writes `services/mimir/internal/webui/dist/`, and commit the
     output.
-- [ ] T025 [US1] Add five gates to `scripts/check` (research R10).
+- [X] T025 [US1] Add five gates to `scripts/check` (research R10).
   - `web-format`, `web-lint`, `web-typecheck` and `web-test` run their npm scripts in
     `services/mimir/web`.
   - `web-build` runs `npm run gen:api && npm run build`, then
@@ -373,14 +373,14 @@ or an ISBN, and sees the matching books (FR-001–FR-014).
     `services/mimir/web/package.json`. It runs `npm ci` when `node_modules` is missing or older
     than `package-lock.json`.
   - Add the gates to `GATES`, to `usage`, and to the summary table.
-- [ ] T026 [US1] Add one step per new gate to `.github/workflows/ci.yml`, after `openapi-client`,
+- [X] T026 [US1] Add one step per new gate to `.github/workflows/ci.yml`, after `openapi-client`,
   in the same form: `run: nix develop .#ci -c scripts/check web-format`, and so on.
   - No new action and no secret.
   - Optionally cache `~/.npm` with the already-pinned `actions/cache`, keyed on
     `services/mimir/web/package-lock.json`.
   - Add `.gitattributes` entries: `services/mimir/internal/webui/dist/** linguist-generated=true`
     and `services/mimir/web/src/api/schema.d.ts linguist-generated=true`.
-- [ ] T027 [US1] Update `CLAUDE.md`.
+- [X] T027 [US1] Update `CLAUDE.md`.
   - mimir bullet: it serves a read-only search page at `http://127.0.0.1:8080/` and
     `GET /search` (spec `specs/007-catalog-search/`), and refuses cross-site and foreign-host
     requests.

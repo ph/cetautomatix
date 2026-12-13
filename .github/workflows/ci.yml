@@ -63,6 +63,14 @@ jobs:
           key: go-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
           restore-keys: go-${{ runner.os }}-
 
+      - name: restore npm cache
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('services/mimir/web/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
       - name: setup
         id: setup
         run: |
@@ -83,6 +91,21 @@ jobs:
       - name: openapi-client
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: nix develop .#ci -c scripts/check openapi-client
+      - name: web-format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check web-format
+      - name: web-lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check web-lint
+      - name: web-typecheck
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check web-typecheck
+      - name: web-test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check web-test
+      - name: web-build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: nix develop .#ci -c scripts/check web-build
       - name: golangci-lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: nix develop .#ci -c scripts/check golangci-lint
@@ -105,3 +128,10 @@ jobs:
             ~/.cache/go-build
             ~/.cache/golangci-lint
           key: go-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
+
+      - name: save npm cache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && steps.npm-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('services/mimir/web/package-lock.json') }}

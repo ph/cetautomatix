@@ -25,6 +25,7 @@ import (
 	"github.com/ph/cetautomatix/services/mimir/internal/lookup"
 	"github.com/ph/cetautomatix/services/mimir/internal/openlibrary"
 	"github.com/ph/cetautomatix/services/mimir/internal/search"
+	"github.com/ph/cetautomatix/services/mimir/internal/webui"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -117,6 +118,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		Fallback: &openlibrary.Client{Contact: c.olContact},
 	}, logger)
 	search.Register(mux, reader, logger)
+	webui.Register(mux)
 	srv := newServer(c.port, nil)
 
 	ln, err := net.Listen("tcp", srv.Addr)

@@ -5,7 +5,9 @@ info:
   description: |
     Looks up a book by scanned barcode or ISBN. Answers from a local catalog, and fetches books
     it has never seen from Google Books, or from Open Library when Google Books has no entry.
-    Also searches the catalog, read-only, at /search (spec 007). This
+    Also searches the catalog, read-only, at /search, and serves a search page for browsers at
+    / with its files under /assets/ (spec 007); the page is HTML, not API, so it isn't described
+    here. This
     file is the authoritative contract (spec 004); the
     Go client in services/mimir/client is generated from it.
 
@@ -14,7 +16,7 @@ info:
     - Every successful lookup adds one to the book's lookup count. Searching changes nothing.
     - Any method other than GET gets 405 with a short text/plain body that clients must not
       parse.
-    - Any path other than /lookup/{code} and /search gets 404 with a short text/plain body that clients must
+    - Any path other than /, /assets/…, /search and /lookup/{code} gets 404 with a short text/plain body that clients must
       not parse. On /lookup/{code}, 404 is always the JSON not_found answer.
     - Every request is refused with 403 and a short text/plain body that clients must not
       parse when its Host isn't localhost, 127.0.0.1 or [::1] with mimir's port, or when a

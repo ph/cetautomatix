@@ -10,7 +10,10 @@
 
 set -u
 
-GATES="go-build go-vet go-test openapi-client golangci-lint govulncheck nix-fmt statix"
+GATES="go-build go-vet go-test openapi-client web-format web-lint web-typecheck web-test web-build golangci-lint govulncheck nix-fmt statix"
+
+# web is the search page's sources (specs/007-catalog-search).
+web=services/mimir/web
 
 usage() {
 	echo "usage: scripts/check [all | gate...]" >&2
@@ -38,6 +41,38 @@ needs_go() {
 		return 1
 	fi
 	return 0
+}
+
+# needs_web prints the not-applicable reason and returns 1 when there is no page; otherwise it
+# installs the page's locked packages when node_modules is missing or older than the lock file.
+needs_web() {
+	if [ ! -f "$web/package.json" ]; then
+		echo "not applicable: no web page found (no $web/package.json)"
+		return 1
+	fi
+	if [ ! -f "$web/node_modules/.package-lock.json" ] ||
+		[ "$web/package-lock.json" -nt "$web/node_modules/.package-lock.json" ]; then
+		(cd "$web" && npm ci --no-fund --no-audit) || return 2
+	fi
+	return 0
+}
+
+# web_build fails when regenerating the page's API types from the OpenAPI description, or
+# building the page, changes what is committed: the embedded build must match its sources.
+web_build() {
+	built="$web/src/api services/mimir/internal/webui/dist"
+	# shellcheck disable=SC2086
+	before=$(git status --porcelain -- $built; git diff -- $built)
+	before=$(printf '%s' "$before" | cksum)
+	(cd "$web" && npm run -s gen:api && npm run -s build) || return 1
+	# shellcheck disable=SC2086
+	after=$(git status --porcelain -- $built; git diff -- $built)
+	if [ "$(printf '%s' "$after" | cksum)" != "$before" ]; then
+		# shellcheck disable=SC2086
+		git status --short -- $built
+		echo "the page's build or API types are out of date; run 'npm run gen:api && npm run build' in $web and commit"
+		return 1
+	fi
 }
 
 # nix_fmt fails when `nix fmt` changes anything. It compares the tree before and
@@ -80,6 +115,11 @@ gate_cmd() {
 	govulncheck) govulncheck ./... ;;
 	nix-fmt) nix_fmt ;;
 	statix) statix check . ;;
+	web-format) (cd "$web" && npm run -s format:check) ;;
+	web-lint) (cd "$web" && npm run -s lint) ;;
+	web-typecheck) (cd "$web" && npm run -s typecheck) ;;
+	web-test) (cd "$web" && npm test) ;;
+	web-build) web_build ;;
 	esac
 }
 
@@ -94,6 +134,21 @@ run_gate() {
 			summary "$gate" "not applicable"
 			return 0
 		fi
+		;;
+	web-*)
+		needs_web
+		case $? in
+		1)
+			echo "$gate: not applicable (no $web/package.json)"
+			summary "$gate" "not applicable"
+			return 0
+			;;
+		2)
+			echo "$gate: failed (npm ci)"
+			summary "$gate" "failed"
+			return 1
+			;;
+		esac
 		;;
 	esac
 	if gate_cmd "$gate"; then
