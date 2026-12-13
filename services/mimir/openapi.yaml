@@ -118,7 +118,10 @@ components:
         - lookup_count
         - first_seen
         - source
+        - rating
       properties:
+        rating:
+          type: integer
         isbn13:
           type: string
           description: The book's ISBN-13.
