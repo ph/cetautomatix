@@ -36,7 +36,7 @@ Each layer is one PR, opened ready for review, and passes every gate on its own.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `cmd/mimir-cli/internal/cover/doc.go` with the package doc: "Package cover
+- [X] T001 Create `cmd/mimir-cli/internal/cover/doc.go` with the package doc: "Package cover
   downloads book covers for mimir-cli's session under strict limits and keeps recent ones in
   memory (spec 006, research R4–R5)." Add no new module: the standard library and Bubble Tea
   (already in `go.mod`) are enough (plan, Principle IV).
@@ -48,7 +48,7 @@ Each layer is one PR, opened ready for review, and passes every gate on its own.
 **Purpose**: fetch, check, shrink and cache covers. Both stories rely on its limits (US1 to show
 covers, US2 to never download when covers are off, which the model enforces by never calling it).
 
-- [ ] T002 Write `cmd/mimir-cli/internal/cover/cover.go` (research R4, data-model "Fetch").
+- [X] T002 Write `cmd/mimir-cli/internal/cover/cover.go` (research R4, data-model "Fetch").
   - **Errors**: `ErrNoCover` (empty link, or not `https`), `ErrTooLarge` (body over 2 MiB, or more
     than 4096×4096 pixels), `ErrFormat` (not JPEG, PNG or GIF, or undecodable), `ErrTimeout`.
     Wrap any other failure as `fmt.Errorf("fetch cover: %w", err)`.
@@ -68,16 +68,16 @@ covers, US2 to never download when covers are off, which the model enforces by n
        `MaxPixels` gives `ErrTooLarge`.
     6. `image.Decode` (a GIF gives its first frame), then `Shrink` (T003).
     7. Map context deadline errors to `ErrTimeout`.
-- [ ] T003 Add `func Shrink(img image.Image, maxW, maxH int) image.Image` to
+- [X] T003 Add `func Shrink(img image.Image, maxW, maxH int) image.Image` to
   `cmd/mimir-cli/internal/cover/cover.go`. If the image fits, return it unchanged. Otherwise
   return an `*image.RGBA` scaled down by an integer-free box filter that averages the source
   pixels covering each target pixel, keeping proportions. Fetch uses `Shrink(img, 256, 384)`.
-- [ ] T004 Write `cmd/mimir-cli/internal/cover/cache.go` (research R5): `type Cache struct`, a
+- [X] T004 Write `cmd/mimir-cli/internal/cover/cache.go` (research R5): `type Cache struct`, a
   mutex-guarded LRU keyed by link, with `func NewCache(max int) *Cache`, `Get(link)
   (image.Image, bool)` and `Put(link, img)`. Only callers with a success call `Put`. At `max`,
   `Put` evicts the least recently used entry. Use `container/list` plus a map. The session uses
   `NewCache(100)`.
-- [ ] T005 Write `cmd/mimir-cli/internal/cover/cover_test.go` (research R8). Use
+- [X] T005 Write `cmd/mimir-cli/internal/cover/cover_test.go` (research R8). Use
   `httptest.NewTLSServer`, with the fetcher's `Client` set to `srv.Client()` and its
   `CheckRedirect` kept. Build images in code with `image/png`, `image/jpeg` and `image/gif`.
   - **Table tests**:
