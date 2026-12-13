@@ -4,10 +4,12 @@ go 1.26.0
 
 require (
 	github.com/getkin/kin-openapi v0.154.0
+	github.com/oapi-codegen/runtime v1.10.0
 	modernc.org/sqlite v1.64.0
 )
 
 require (
+	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/go-openapi/jsonpointer v0.22.5 // indirect
 	github.com/go-openapi/swag/jsonname v0.25.5 // indirect
