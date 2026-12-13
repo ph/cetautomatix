@@ -26,4 +26,5 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
 - `.specify/memory/constitution.md` holds the project rules: monorepo layout, OpenTofu, spec-first, commit style, quality gates. Read it before planning work.
 - Features go through spec-kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. A spec needs the owner's approval before any code is written.
 - Use stacked PRs through `gh stack`. The project skill in `.claude/skills/gh-stack/` covers how to use it.
+- Do each unit of work in its own git worktree under `.claude/worktrees/` (Claude Code's `EnterWorktree`, or `git worktree add`), never by switching branches in the main checkout. Run independent work in parallel worktrees. Run `direnv allow` once in each new worktree, or use `nix develop -c …`. The git stash is shared by all worktrees, so set work aside with a WIP commit instead.
 - The main branch is `trunk`. Stacks are based on it, and pull requests merge into it.
