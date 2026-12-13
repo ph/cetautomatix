@@ -176,7 +176,7 @@ book's cover (spec US1, FR-001, FR-002, FR-005, FR-006, FR-007, FR-010).
   `cover.NewFetcher()` and `cover.NewCache(100)`, and pass `tui.Options{Covers: mode, NoColor:
   noColor, Fetch: f.Fetch, Cache: c}` (mode and noColor come from T013). The plain session is
   untouched.
-- [ ] T012 [US1] Owner check in a real picture-capable terminal (quickstart §2, rows a–g):
+- [X] T012 [US1] Owner check in a real picture-capable terminal (quickstart §2, rows a–g):
   covers appear, then change, keep after a failed lookup, show "no cover", and are hidden when the
   terminal is narrow and removed on quit. SC-001 is 20 catalog scans with at least 19 covers
   within 2 s. Record the results in tasks.md.
@@ -316,5 +316,6 @@ Polish:       T018                  ‖ T021
 - **T018**: govulncheck: 0 vulnerabilities reached (the two known `golang.org/x/text` advisories
   are in a module trunk already requires, not reached). `git diff cli/3-records -- go.mod go.sum`
   is empty.
-- **T012** (owner check in a real picture-capable terminal) is open: it needs your terminal and
-  eyes, quickstart §2 rows a–g.
+- **T012** (owner check in a real picture-capable terminal): the owner reported on 2026-12-13
+  that covers work in their terminal. The report was a single "it works": rows a–g and the
+  20-scan count for SC-001 were not reported one by one.
