@@ -81,14 +81,22 @@ a place where data leaks.
 - **Platform:** Google Cloud. Services run on Cloud Run, container images are built with `ko`,
   and asynchronous work goes through Pub/Sub, unless a plan justifies something else under
   Principle IV.
-- **Languages:** Go for services, OpenTofu (HCL) for infrastructure, and Nix for the dev
-  environment.
+- **Languages:** Go for services, OpenTofu (HCL) for infrastructure, Nix for the dev
+  environment, and TypeScript with React for web frontends.
+- **Frontend:** a web user interface MUST be built with React, with the React Compiler enabled
+  for its optimizations, and MUST use shadcn/ui for its components. Its toolchain comes from the
+  Nix dev shell like every other tool. Any further frontend library MUST be justified in the
+  plan, as Principle IV requires for Go dependencies.
 
 ## Development Workflow and Quality Gates
 
 - **Stacked PRs:** work MUST be split into small, reviewable pull requests stacked with
   `gh stack`. `trunk` is the integration branch. A Spec Kit task list SHOULD map onto the layers
   of the stack.
+- **Stacks on trunk:** every stack MUST be based on `trunk`. Work that depends on an open stack
+  MUST extend that stack with new layers, never start a stack based on one of its branches. A
+  stack based elsewhere merges into that branch instead of `trunk`, and its "Closes #" lines
+  never close their issues.
 - **Worktrees:** each unit of work (a stack, or an independent change) MUST be done in its own
   git worktree on its own branch, not by switching branches in the main checkout. Independent
   units SHOULD proceed in parallel, each in its own worktree. A worktree is removed once its
@@ -97,11 +105,20 @@ a place where data leaks.
   Commit messages MUST be clear, concise and written for a human reader. The subject is a short
   imperative summary of the change. When the reason for the change isn't obvious from the diff,
   a short body explains it.
-- **Quality gates:** a PR MUST NOT merge unless the following pass for the code it touches:
-  - Go: `go build ./...`, `go vet ./...`, `go test ./...`, `golangci-lint run`, and
+- **Quality gates:** `scripts/check`, run in the CI shell (`nix develop .#ci -c scripts/check`),
+  is the single definition of the gates; CI runs exactly it, and a PR MUST NOT merge unless it
+  passes. It MUST cover:
+  - Go: `go build ./...`, `go vet ./...`, `go test -race ./...`, `golangci-lint run`, and
     `govulncheck ./...` with no findings.
-  - OpenTofu: `tofu fmt -check -recursive`, `tofu validate` and `tflint`.
+  - Generated code: every generated file matches its source, for example the mimir client and
+    `services/mimir/openapi.yaml`.
   - Nix: `nix fmt` with no changes, and `statix check`.
+  - OpenTofu, from the first change that adds code to `infra/`: `tofu fmt -check -recursive`,
+    `tofu validate` and `tflint`.
+  - Frontend, from the first change that adds a web frontend: its formatter, linter, type check,
+    tests and build.
+
+  A change that brings a new kind of code MUST add its gates to `scripts/check` in the same PR.
 - **Conformance:** the PR description MUST include the acceptance-criteria check required by
   Principle III.
 
@@ -119,4 +136,4 @@ a place where data leaks.
 - Reviewers MUST check that a PR complies with this constitution, and MUST reject unjustified
   complexity.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
+**Version**: 1.5.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
