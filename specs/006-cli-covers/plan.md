@@ -64,7 +64,7 @@ lines), plus tests.
 |---|---|---|
 | I. Monorepo, layout | New code stays in `cmd/mimir-cli/internal/`. mimir is unchanged; covers come from links in its answers. | Pass |
 | II. OpenTofu | No infrastructure. | N/A |
-| III. Spec-first | Spec 006 has been reviewed independently. It is still **Draft** and needs the owner's approval before any code (tasks/implement wait for it). The owner ruled out forcing a protocol (R3). | Pending approval |
+| III. Spec-first | Spec 006 reviewed independently and approved by the owner on 2026-12-13, who also ruled out forcing a protocol (R3). | Pass |
 | IV. Simplicity, stdlib first | No new module. Images use Bubble Tea, already a dependency; scaling is a small box filter, not `x/image`. | Pass |
 | V. Observability (tools) | Covers are best effort and failures show "no cover". No secrets; requests carry nothing about the user. | Pass |
 | Quality gates | Existing gates; new code is tested with `-race`. | Pass |

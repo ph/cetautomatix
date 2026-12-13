@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft (reviewed 2026-12-13)
+**Status**: Approved (owner, 2026-12-13)
 
 **Input**: User description: "I want to see the cover of the book in the mimir-cli, if the
 terminal support sixels protocol."
