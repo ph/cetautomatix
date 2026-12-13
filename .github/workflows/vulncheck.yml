@@ -1,0 +1,54 @@
+# Scans trunk for newly published vulnerabilities every week, or on demand
+# from the Actions tab. Spec: specs/002-github-ci/ (FR-004).
+name: vulncheck
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: trunk
+          persist-credentials: false
+
+      - name: install nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # Restore only: caches are saved by trunk's ci runs.
+      - name: restore nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: false
+
+      - name: restore go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+
+      - name: setup
+        run: |
+          nix develop .#ci -c true
+          printf '| gate | result |\n|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
+
+      # Reports not applicable while trunk has no Go code.
+      - name: govulncheck
+        run: nix develop .#ci -c scripts/check govulncheck
