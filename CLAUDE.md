@@ -26,4 +26,4 @@ The repo is in an early stage. So far it only holds the Nix dev environment (`fl
 - `.specify/memory/constitution.md` holds the project rules: monorepo layout, OpenTofu, spec-first, commit style, quality gates. Read it before planning work.
 - Features go through spec-kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. A spec needs the owner's approval before any code is written.
 - Use stacked PRs through `gh stack`. The project skill in `.claude/skills/gh-stack/` covers how to use it.
-- The main branch is `main`. Local work currently happens on `trunk`.
+- The main branch is `trunk`. Stacks are based on it, and pull requests merge into it.

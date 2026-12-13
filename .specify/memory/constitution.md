@@ -80,7 +80,7 @@ a place where data leaks.
 ## Development Workflow and Quality Gates
 
 - **Stacked PRs:** work MUST be split into small, reviewable pull requests stacked with
-  `gh stack`. `main` is the integration branch. A Spec Kit task list SHOULD map onto the layers
+  `gh stack`. `trunk` is the integration branch. A Spec Kit task list SHOULD map onto the layers
   of the stack.
 - **Commits:** work MUST be split into small commits, each containing one meaningful change.
   Commit messages MUST be clear, concise and written for a human reader. The subject is a short
@@ -107,4 +107,4 @@ a place where data leaks.
 - Reviewers MUST check that a PR complies with this constitution, and MUST reject unjustified
   complexity.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
+**Version**: 1.2.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
