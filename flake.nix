@@ -55,6 +55,7 @@
           # govulncheck reads Go source, so it must be built with the same Go minor version
           # as the toolchain; the stable build uses Go 1.26.
           pkgsUnstable.govulncheck
+          oapi-codegen # Generates services/mimir/client from openapi.yaml (spec 004).
           statix # Nix lint.
           gitMinimal # `scripts/check nix-fmt` diffs the tree.
         ];
