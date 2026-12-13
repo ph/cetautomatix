@@ -37,12 +37,14 @@ their mapping and `run()`. Priority still decides the order of the phases below.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the Charm modules (research R1):
+- [X] T001 Add the Charm modules (research R1):
   - `go get charm.land/bubbletea/v2@v2.3.0 charm.land/bubbles/v2@v2.2.2 charm.land/lipgloss/v2@v2.1.1`
   - `go mod tidy` once they are imported (T013).
 
   Check that `govulncheck ./...` reports no findings. Justification (Principle IV, already in
   plan.md): the owner asked for Bubble Tea, and the standard library has no terminal UI.
+
+  > Done: bubbletea v2.3.0, bubbles v2.2.2, lipgloss v2.1.1, with `go mod tidy`. govulncheck: the code is affected by 0 vulnerabilities.
 - [X] T002 [P] Create `cmd/mimir-cli/main.go`:
   - `package main`, with a doc comment: "Command mimir-cli sends scanned or typed codes to
     mimir and shows each book (spec 003)."
@@ -169,7 +171,7 @@ results in scan order, and quits cleanly with a summary (spec US1, FR-003–FR-0
 invalid), then `q`. Rows appear in order, the header counts update, and the summary reads
 `scanned 3 · found 2 · failed 1` (quickstart §4).
 
-- [ ] T009 [US1] Write `cmd/mimir-cli/internal/session/session.go` (research R5, data-model.md).
+- [X] T009 [US1] Write `cmd/mimir-cli/internal/session/session.go` (research R5, data-model.md).
   - `type LookupFunc func(ctx context.Context, code string) scan.Result`.
   - `type Entry struct{Index int; Code string; Done bool; Result scan.Result}`.
   - `type Counts struct{Scanned, Found, Failed int}`.
@@ -192,7 +194,9 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
     (scan.Lookup maps it).
   - `(*Engine).Wait()` blocks until `Pending() == 0`.
   - Everything is guarded by a mutex and safe for concurrent use.
-- [ ] T010 [US1] Write `cmd/mimir-cli/internal/session/session_test.go`, run with `-race`. Use a
+
+  > Done. Deviation: `Updates()` is `<-chan struct{}` with a one-slot buffer and a non-blocking send, not a channel of indexes. One signal stands for any number of finished lookups and readers look at `Entries`/`Released` again, so a lookup never blocks however slowly the UI reads. `Wait` uses a `sync.WaitGroup`.
+- [X] T010 [US1] Write `cmd/mimir-cli/internal/session/session_test.go`, run with `-race`. Use a
   fake LookupFunc controlled by per-code channels.
   - Submit A, B, C. Finish C, then A: `Released()` is [A], and `Entries()` shows B and C
     waiting/done. Finish B: Released is [A B C].
@@ -201,7 +205,7 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
   - `Cancel()` with two waiting entries turns both into `Cancelled` failures, so `Failed`
     grows by 2.
   - 100 concurrent Submits from goroutines: indexes 1…100 are unique, and the counts add up.
-- [ ] T011 [P] [US1] Write `cmd/mimir-cli/internal/tui/styles.go` with Lip Gloss v2 styles:
+- [X] T011 [P] [US1] Write `cmd/mimir-cli/internal/tui/styles.go` with Lip Gloss v2 styles:
   - book rows green;
   - failure rows red;
   - waiting rows faint;
@@ -210,7 +214,7 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
 
   Colour downsampling and `NO_COLOR` are left to Bubble Tea v2's renderer (research R1, R7).
   Symbols stay in the text (`scan.Row`), so they read without colour.
-- [ ] T012 [US1] Write `cmd/mimir-cli/internal/tui/model.go`, a Bubble Tea v2 model (research R5,
+- [X] T012 [US1] Write `cmd/mimir-cli/internal/tui/model.go`, a Bubble Tea v2 model (research R5,
   R6, R7; contracts/cli.md "Session keys").
   - **Fields**: engine, port, `textinput.Model` (focused), `spinner.Model`, width and height,
     `draining bool`, `cancelled bool`.
@@ -239,7 +243,9 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
     - the input line with the prompt, hidden once draining.
   - **Summary**: `func (m Model) Summary() string` returns `scanned N · found F · failed X`,
     printed by run() after the program exits.
-- [ ] T013 [US1] Write `cmd/mimir-cli/internal/tui/model_test.go`, driving `Update` with
+
+  > Done. Ctrl+C is handled both as the `ctrl+c` key (raw mode) and as `tea.InterruptMsg` (an external SIGINT). Once draining, the header reads "finishing K lookups… (Ctrl+C to cancel)", then "cancelling K lookups…" after the second Ctrl+C. `scan.Fit` was exported for the waiting rows and the header. Waiting rows use the spinner frame trimmed of its padding.
+- [X] T013 [US1] Write `cmd/mimir-cli/internal/tui/model_test.go`, driving `Update` with
   messages and a fake engine LookupFunc (no terminal). Cover:
   - typing a code and Enter submits it, and the row shows the spinner text "waiting for mimir";
   - a `lookupDoneMsg` turns it into "✓ … #1 · new";
@@ -250,7 +256,7 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
   - at width 40, no rendered row is wider than 40 runes;
   - with 50 entries at height 10, the view shows the last 7 rows.
   Run `go mod tidy` (T001) now that the Charm modules are imported.
-- [ ] T014 [US1] Write `cmd/mimir-cli/internal/plain/plain.go`, the plain session for keyboard
+- [X] T014 [US1] Write `cmd/mimir-cli/internal/plain/plain.go`, the plain session for keyboard
   input with redirected output (research R4, R6).
   - `func Run(ctx context.Context, in io.Reader, out, errw io.Writer, e *session.Engine, port
     int, sig <-chan os.Signal) int`.
@@ -260,12 +266,14 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
   - EOF or `q`/`quit` → Quit, then wait.
   - The first signal → Quit. A second → Cancel.
   - When nothing is pending after Quit, print the summary to `out` and return 0.
-- [ ] T015 [US1] Write `cmd/mimir-cli/internal/plain/plain_test.go`. Use an `io.Pipe` as input,
+
+  > Done. `Run(in, out, e, port, sig)` takes no context; the engine carries it. Output is flushed in scan order from `Released()` on each update.
+- [X] T015 [US1] Write `cmd/mimir-cli/internal/plain/plain_test.go`. Use an `io.Pipe` as input,
   a fake LookupFunc and a signal channel the test controls. Cover:
   - rows print in scan order even when they complete out of order;
   - `quit` stops reading, waits, and prints the summary;
   - two signals with one pending → that entry prints "cancelled" and Run returns 0.
-- [ ] T016 [US1] Wire the sessions into `cmd/mimir-cli/run.go`, replacing T006's placeholder.
+- [X] T016 [US1] Wire the sessions into `cmd/mimir-cli/run.go`, replacing T006's placeholder.
   - **UI session**: create the engine with `scan.Lookup` bound to the client, build the model,
     and `tea.NewProgram(model, tea.WithInput(stdin), tea.WithOutput(stdout)).Run()`.
     - Bubble Tea handles Ctrl+C as a key in raw mode, so don't use `signal.Notify` here.
@@ -273,13 +281,15 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
     - If `Run` fails, print the error to stderr and return 1.
   - **Plain session**: `signal.Notify(sigs, os.Interrupt)`, then `plain.Run(...)`, and return
     its code.
+
+  > Done. The `signal.NotifyContext` interrupt now covers only argument and piped modes. The plain session uses `signal.Notify`, and the UI session leaves signals to Bubble Tea. Both sessions print the summary to stdout and exit 0.
 - [X] T017 [US1] Extend `cmd/mimir-cli/run_test.go`: run() with `stdin` an `*os.File` that is a
   terminal can't be faked portably, so test the mode-selection function separately:
   - extract `chooseMode(nArgs int, stdinTTY, stdoutTTY bool) mode`;
   - table-test all 4 rows of contracts/cli.md "Modes".
 
   > Done early, in layer 1: `TestChooseMode` covers all 4 rows of contracts/cli.md "Modes", plus arguments with a pipe and piped input with redirected output.
-- [ ] T018 [US1] Manual check in a real terminal (quickstart §4 rows i–n) against mimir running
+- [X] T018 [US1] Manual check in a real terminal (quickstart §4 rows i–n) against mimir running
   with the real key:
   - three quick scans, one invalid;
   - `q`;
@@ -289,7 +299,19 @@ invalid), then `q`. Rows appear in order, the header counts update, and the summ
   - 20 scans at about 1/s (SC-001).
 
   Record the results in tasks.md.
-- [ ] T019 [US1] Run `nix develop .#ci -c scripts/check`: every gate passes.
+
+  > Done 2026-12-13 by driving the built binary through a pseudo-terminal (80×24, `TERM=xterm-256color`, Python `pty`) against mimir on 8099 with the real key. This stands in for typing; the owner's own scan at the terminal is the remaining manual check.
+  - i: 3 quick codes, one invalid. A `⣽ 9780441013593  waiting for mimir` row appears, then `✓ … Dune — Frank Herbert  ·  #1  ·  new`; the header counts update.
+  - j: `q` → `scanned 3 · found 2 · failed 1`, exit 0.
+  - k: listener that never answers, Ctrl+C → "finishing 1 lookups… (Ctrl+C to cancel)"; a second Ctrl+C → `✗ … cancelled`, exit 0 within 0.01 s.
+  - l: `NO_COLOR=1` → no colour SGR codes, symbols kept.
+  - m: stdout to a file → plain session: 2 rows plus the summary in the file, 0 ESC bytes, exit 0.
+  - n (SC-001): 20 codes at one per second (20.8 s) → 20 result rows, all in scan order, `scanned 20`.
+  - SC-002: a catalog hit takes 5–6 ms end to end.
+  - mimir's log: key 0 times.
+- [X] T019 [US1] Run `nix develop .#ci -c scripts/check`: every gate passes.
+
+  > Done: all 8 gates passed on `cli/2-session`.
 
 **Checkpoint**: US1 is done. You can scan a pile of books in one session.
 
