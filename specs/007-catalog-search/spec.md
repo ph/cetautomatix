@@ -52,56 +52,19 @@ author's surname, and an ISBN in turn, and check that each shows exactly the exp
    only books matching every word (in any of the searched details) are listed.
 5. **Given** a query that matches nothing, **When** it is typed, **Then** the page says that no
    book matches, and shows the query.
-
----
-
-### User Story 2 - See everything stored about a book (Priority: P2)
-
-Having found a book, the owner wants its full details: subtitle, publisher, publication date,
-page count, language, both ISBNs, when it was first and last looked up, and a larger cover.
-
-**Why this priority**: the result list shows the essentials; the details answer follow-up
-questions ("which edition is this?") without leaving the page. Search alone is still useful.
-
-**Independent Test**: open one book from the results and compare every shown detail with that
-book's catalog record.
-
-**Acceptance Scenarios**:
-
-1. **Given** a listed book, **When** the owner selects it, **Then** every detail of its record
-   is shown, with empty details shown as unknown rather than as blank or zero.
-2. **Given** a book's details are shown, **When** the owner goes back, **Then** the same query
-   and results are shown again.
-3. **Given** a book with no cover link, **When** it is shown, **Then** a neutral placeholder takes
-   the cover's place.
-
----
-
-### User Story 3 - Browse the whole catalog (Priority: P3)
-
-Without typing anything, the owner wants to look through the catalog: the most recently looked
-up books first, or ordered by title or by how often they were looked up.
-
-**Why this priority**: browsing is a convenience on top of search.
-
-**Independent Test**: open the page with an empty query, check the order of the listed books,
-then change the order and check it again.
-
-**Acceptance Scenarios**:
-
-1. **Given** an empty query, **When** the page opens, **Then** books are listed with the most
-   recently looked up first, and the page shows how many books the catalog holds.
-2. **Given** any query, **When** the owner picks another order (most recently looked up, title,
-   lookup count), **Then** the same books are listed in that order.
-3. **Given** more matching books than one page shows, **When** the owner asks for more, **Then**
-   the next books are listed, continuing from the last book shown, without repeats or gaps, even
-   if books are scanned in the meantime.
+6. **Given** an empty search box, **When** the page opens, **Then** it shows how many books the
+   catalog holds and invites a search; it lists no books.
+7. **Given** a query matching more than 100 books, **When** it is typed, **Then** the 100 most
+   recently looked up are listed, with the total number of matches and a suggestion to narrow
+   the search.
 
 ---
 
 ### Edge Cases
 
 - **Empty catalog**: the page says the catalog is empty and that scanning books fills it.
+- **Book details**: each listed book shows the details in FR-003; there is no separate details
+  view, so details not listed there (page count, language, lookup times) are not shown.
 - **Accents and case**: matching ignores letter case and accents in both the query and the book
   details, so `asterix` finds "Astérix" and `ASTÉRIX` finds "Asterix". Typographic apostrophes
   and straight ones match each other (`d'asterix` finds "d’Asterix").
@@ -115,17 +78,14 @@ then change the order and check it again.
 - **Text from the sources**: titles, authors and other details come from Google Books and Open
   Library. They are always shown as plain text, so markup or scripts inside them are never
   interpreted by the browser.
-- **Books added while the page is open**: a new search, a new order or reloading the page
-  includes them. The page does not need to update by itself.
+- **Books added while the page is open**: a new search or reloading the page includes them. The
+  page does not need to update by itself.
 - **mimir stopped while the page is open, or catalog unreadable**: the next search says the
   catalog can't be reached right now and that retrying later may work. It never shows "no book
   matches" in that case. (With mimir stopped, the page can't be opened at all, as with any
   stopped service.)
-- **Cover that fails to load**: the placeholder is shown instead, and the rest of the page is
-  unaffected.
-- **Reload and links**: the query, the order and an opened book are part of the page's address,
-  so reloading, going back and forward, or bookmarking shows the same view, starting again from
-  the first 50 results.
+- **Cover that fails to load or is missing**: a neutral placeholder is shown instead, and the rest
+  of the page is unaffected.
 - **Other web pages**: a page from another site open in the same browser can't read search
   results or book details, and can't make mimir look up or count a book.
 
@@ -140,31 +100,20 @@ then change the order and check it again.
 - **FR-002**: For an ISBN query (see Definitions), the search page MUST list exactly the book
   whose ISBN-13 is that ISBN's 13-digit form, or no book.
 - **FR-003**: Each listed book MUST show its cover (or a placeholder), title, subtitle when it has
-  one, authors, publisher, publication date and lookup count.
+  one, authors, publisher, publication date, ISBN-13 and lookup count. Unknown details are left
+  out rather than shown as blank or zero.
 - **FR-004**: The results MUST update 300 ms after the owner's last keystroke, with no button to
   press, and immediately on the Enter key.
-- **FR-005**: With an empty query, the page MUST list all catalog books, most recently looked up
-  first, and show the total number of books in the catalog. With a query, it MUST show how many
-  books match.
-- **FR-006**: The owner MUST be able to order results by most recently looked up (the default), by
-  title (A to Z), or by lookup count (most looked up first). Title order ignores case and accents,
-  and books with no title come last. Ties MUST be broken by title, then ISBN-13, so the order is
-  stable.
-- **FR-007**: Results MUST be shown 50 at a time, with a way to show the next 50 that continues
-  from the last book shown, so no book is repeated or skipped even when books are scanned in the
-  meantime, until all matching books are shown.
-- **FR-008**: Selecting a book MUST show every detail of its record (see Definitions), with
-  unknown details marked as unknown, and a larger cover.
-- **FR-009**: The query, the order and the opened book MUST be reflected in the page's address,
-  so reload, back, forward and bookmarks restore the same view (from the first 50 results).
-  Typing MUST replace the current history entry rather than add one per keystroke; opening a book
-  adds one, so "back" returns to the results.
-- **FR-010**: The search page MUST be read-only. Opening it, searching, ordering or viewing a book
-  MUST NOT add, change or remove any catalog record, and MUST NOT change any lookup count or
+- **FR-005**: With an empty query, the page MUST list no books and MUST show the total number of
+  books in the catalog. With a query, it MUST show how many books match.
+- **FR-006**: Matching books MUST be listed most recently looked up first, ties broken by ISBN-13,
+  and at most 100 MUST be listed. When more match, the page MUST say how many match in total and
+  suggest narrowing the search.
+- **FR-007**: The search page MUST be read-only. Opening it or searching MUST NOT add, change or remove any catalog record, and MUST NOT change any lookup count or
   lookup time. There MUST be no control that edits, deletes or triggers a lookup.
-- **FR-011**: The search page MUST NOT ask for any sign-in. It MUST be reachable only from the
+- **FR-008**: The search page MUST NOT ask for any sign-in. It MUST be reachable only from the
   computer mimir runs on, as mimir itself is (spec 001 FR-014), because it has no access control.
-- **FR-011a**: Because a browser can be made to call addresses on its own computer by any web page,
+- **FR-009**: Because a browser can be made to call addresses on its own computer by any web page,
   mimir MUST, for every request it serves (the search page, searches, book details and the
   existing lookups):
   - refuse a request that names any host other than `localhost`, `127.0.0.1` or `[::1]` (with
@@ -173,29 +122,26 @@ then change the order and check it again.
   - never allow another site's page to read its answers.
 
   Tools that aren't browsers, such as mimir-cli, are unaffected.
-- **FR-012**: All text from the catalog MUST be displayed as plain text; markup in book details
+- **FR-010**: All text from the catalog MUST be displayed as plain text; markup in book details
   MUST never be interpreted.
-- **FR-013**: When the catalog can't be reached or read, the page MUST say so plainly and suggest
+- **FR-011**: When the catalog can't be reached or read, the page MUST say so plainly and suggest
   retrying; it MUST NOT present that as "no book matches".
-- **FR-014**: Every search and book-details request, answered or failed, MUST produce one log line
-  in mimir's logs with its outcome, the number of matches (for a search), how long it took and,
+- **FR-012**: Every search, answered or failed, MUST produce one log line
+  in mimir's logs with its outcome, the number of matches, how long it took and,
   on failure, the reason. No log line may contain the query text, including inside a logged
   address, because it may be personal.
-- **FR-015**: The page MUST be usable with only a keyboard (reach the search box, move through
-  results, open a book, go back), and MUST stay readable in a browser window as narrow as
-  400 pixels.
-- **FR-016**: Covers MUST be loaded only from `https` links, and the requests for them MUST NOT
-  tell the cover's site which page asked (no referrer), so the query in the page's address never
-  reaches Google Books or Open Library.
-- **FR-017**: Searching MUST NOT make a lookup fail or answer more slowly than spec 001 and
+- **FR-013**: Covers MUST be loaded only from `https` links, and the requests for them MUST NOT
+  tell the cover's site which page asked (no referrer), so the query never reaches Google Books or
+  Open Library.
+- **FR-014**: Searching MUST NOT make a lookup fail or answer more slowly than spec 001 and
   spec 005 allow, even while searches run at the same time as scans.
 
 ### Key Entities
 
 - **Book record** (existing, spec 001): one per ISBN-13, with the details listed under
   Definitions. This feature reads it and never writes it.
-- **Search view**: a query (possibly empty), an order, how many results are shown, and possibly
-  one opened book. It exists only in the page and its address; nothing about it is stored.
+- **Search**: a query (possibly empty) and the books it lists. It exists only in the page;
+  nothing about it is stored.
 
 ## Success Criteria *(mandatory)*
 
@@ -206,7 +152,7 @@ then change the order and check it again.
 - **SC-002**: For a set of 20 test queries over a known catalog (titles, partial words, accented
   and unaccented, authors, publishers, ISBN-13, ISBN-10, hyphenated ISBNs, words in two different
   details), every query lists exactly the expected books.
-- **SC-003**: After any sequence of searches, orderings and book views, every catalog record,
+- **SC-003**: After any sequence of searches, every catalog record,
   lookup count and lookup time is byte-for-byte unchanged.
 - **SC-004**: From a computer other than the one mimir runs on, the search page can't be opened.
   A page from another site, open in the owner's browser, can neither read a search result nor
@@ -218,7 +164,7 @@ then change the order and check it again.
 - **SC-007**: In a page already open, after mimir is stopped, the next search shows the "can't
   reach the catalog" message, never "no book matches", within 5 seconds.
 - **SC-008**: While a book with a cover is shown after a search, the request to the cover's site
-  carries neither the query nor the page's address.
+  carries neither the query nor any address of the search page.
 - **SC-009**: While a script runs 10 searches a second over a 10,000-book catalog, lookups still
   meet spec 001's time limits and none fails.
 
@@ -230,15 +176,12 @@ then change the order and check it again.
   safe without access control.
 - **Covers**: cover pictures load from the links Google Books and Open Library gave, so the
   browser contacts those sites when showing a book with a cover, as mimir-cli already does. They
-  learn which cover is shown, never the query (FR-016).
+  learn which cover is shown, never the query (FR-013).
 - **Catalog size**: up to about 10,000 books, a large personal library. Larger catalogs still
   work, but SC-001 is only promised up to that size.
 - **Languages**: the page is in English; book details are shown as stored, in whatever language
   the sources gave.
 - **Fresh data**: results reflect the catalog when each search runs.
-- **Additions beyond the request**: book details (US2), the two extra orders, pages of 50,
-  addresses that can be reloaded or bookmarked, and keyboard use go beyond "search, read-only,
-  no sign-in". They are included as small conveniences and can be dropped at approval.
 
 ## Out of Scope
 
@@ -246,8 +189,9 @@ then change the order and check it again.
   (scanning stays with mimir-cli).
 - Reaching the page from another device, a phone, or the internet: that would need access control.
 - Updating results by itself while the page sits open.
-- Ordering by author: names are stored as the sources give them, usually given name first, so an
-  author order would not be by surname.
+- Dropped at approval (owner, 2026-12-13) as beyond the request: a separate details view for a
+  book, choosing the order of results, showing results page by page, keeping the search in the
+  page's address for reload and bookmarks, and keyboard-only use as a requirement.
 
 ## Dependencies
 

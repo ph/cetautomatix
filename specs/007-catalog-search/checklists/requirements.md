@@ -33,6 +33,8 @@
 
 - The Dependencies section names the constitution's frontend rule and spec 004 only as
   constraints on the plan; the spec itself names no framework or interface.
+- Independent review (2026-12-13): 14 findings, all applied. The owner then dropped the extras
+  beyond the request (details view, result orders, paging, address state, keyboard rule).
 - No clarification markers: who can reach the page (this computer only), read-only behaviour and
   no sign-in follow from the owner's request and from mimir's existing rules, and are recorded
   under Assumptions.
