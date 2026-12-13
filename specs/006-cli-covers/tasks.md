@@ -312,7 +312,7 @@ Polish:       T018                  ‖ T021
 - **Timing** (same harness, real uncached Open Library cover that redirects to archive.org): the
   cover was drawn 1.2–1.9 s after its row over 5 runs. SC-001 itself (20 catalog books, Google
   covers) is the owner's check, T012.
-- **T017**: all 8 gates pass on each layer locally; CI runs when the stack is pushed.
+- **T017**: all 8 gates pass on each layer locally, and CI passed on #161–#164.
 - **T018**: govulncheck: 0 vulnerabilities reached (the two known `golang.org/x/text` advisories
   are in a module trunk already requires, not reached). `git diff cli/3-records -- go.mod go.sum`
   is empty.
