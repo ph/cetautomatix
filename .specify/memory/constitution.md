@@ -82,12 +82,17 @@ a place where data leaks.
 - **Stacked PRs:** work MUST be split into small, reviewable pull requests stacked with
   `gh stack`. `trunk` is the integration branch. A Spec Kit task list SHOULD map onto the layers
   of the stack.
+- **Worktrees:** each unit of work (a stack, or an independent change) MUST be done in its own
+  git worktree on its own branch, not by switching branches in the main checkout. Independent
+  units SHOULD proceed in parallel, each in its own worktree. A worktree is removed once its
+  branch has merged or been abandoned.
 - **Commits:** work MUST be split into small commits, each containing one meaningful change.
   Commit messages MUST be clear, concise and written for a human reader. The subject is a short
   imperative summary of the change. When the reason for the change isn't obvious from the diff,
   a short body explains it.
 - **Quality gates:** a PR MUST NOT merge unless the following pass for the code it touches:
-  - Go: `go build ./...`, `go vet ./...`, `go test ./...` and `golangci-lint run`.
+  - Go: `go build ./...`, `go vet ./...`, `go test ./...`, `golangci-lint run`, and
+    `govulncheck ./...` with no findings.
   - OpenTofu: `tofu fmt -check -recursive`, `tofu validate` and `tflint`.
   - Nix: `nix fmt` with no changes, and `statix check`.
 - **Conformance:** the PR description MUST include the acceptance-criteria check required by
@@ -107,4 +112,4 @@ a place where data leaks.
 - Reviewers MUST check that a PR complies with this constitution, and MUST reject unjustified
   complexity.
 
-**Version**: 1.2.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
+**Version**: 1.3.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-13
