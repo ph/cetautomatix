@@ -210,3 +210,14 @@ func portOf(t *testing.T, s *httptest.Server) int {
 	t.Helper()
 	return s.Listener.Addr().(*net.TCPAddr).Port
 }
+
+func TestLookupSendsInnerSpacesAndHyphens(t *testing.T) {
+	srv := mimirtest.NewServer(t)
+	c := newClient(t, srv.Port)
+	for _, code := range []string{"978-0-14-103614-4", "978 0141 036144"} {
+		Lookup(context.Background(), c, Normalize("  "+code+" "))
+		if got := srv.Requests(); len(got) != 1 || got[0] != code {
+			t.Errorf("sent %q, want exactly %q", got, code)
+		}
+	}
+}
